@@ -449,6 +449,73 @@ const DepartmentSection: React.FC = () => {
 };
 
 /**
+ * Nhận việc từ app Nhắc việc: quản lý giao việc cho máy trong app Nhắc việc, tạo mã ghép nối, máy nhập mã ở đây một lần.
+ * Đã ghép nối thì xem tình trạng, đồng bộ ngay, ngắt kết nối.
+ */
+const NhacViecAppSection: React.FC = () => {
+    const { nhacViec, connectNhacViec, disconnectNhacViec, syncNhacViec } = useNhacViec();
+    const [code, setCode] = useState('');
+    const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+    const [busy, setBusy] = useState(false);
+    const connect = async () => {
+        setBusy(true);
+        const outcome = await connectNhacViec(code);
+        setBusy(false);
+        setResult(outcome);
+        if (outcome.ok) setCode('');
+    };
+    return (
+        <section aria-label="Nhận việc từ app Nhắc việc" className="rounded-card border border-slate-200 bg-white px-4 py-3 space-y-3">
+            <div>
+                <p className="text-[15px] font-bold text-slate-900">Nhận việc từ app Nhắc việc</p>
+                <p className="text-[12px] text-slate-500">
+                    Quản lý giao việc cho máy trong app Nhắc việc (Công việc › Giao việc cho Tools) và tạo mã ghép nối. Máy nhận việc trong khoảng 1 phút;
+                    bấm Đã xong thì báo lại cho quản lý.
+                </p>
+            </div>
+            {nhacViec ? (
+                <div className="space-y-2">
+                    <p className="text-[13px] text-slate-700">
+                        Đã ghép nối{nhacViec.deviceName ? ` (${nhacViec.deviceName})` : ''} với kho <strong>{nhacViec.storeCode}</strong>.
+                    </p>
+                    <p className={`rounded-control px-3 py-2 text-[13px] font-semibold ${nhacViec.lastOk === false ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
+                        {nhacViec.lastSyncAt === undefined ? 'Chưa đồng bộ lần nào'
+                            : nhacViec.lastOk === false ? `${dateTimeTextOf(nhacViec.lastSyncAt)}: ${nhacViec.lastMessage}`
+                                : `Đồng bộ lúc ${dateTimeTextOf(nhacViec.lastSyncAt)}`}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        <Button icon="refresh" variant="secondary" onClick={() => void syncNhacViec()}>Đồng bộ ngay</Button>
+                        <Button
+                            icon="close"
+                            variant="secondary"
+                            onClick={() => {
+                                if (window.confirm('Ngắt kết nối với app Nhắc việc? Việc nhận từ app trên máy này sẽ bị bỏ. Muốn thu hồi hẳn thì quản lý bấm Thu hồi trong app Nhắc việc.')) disconnectNhacViec();
+                            }}
+                        >
+                            Ngắt kết nối
+                        </Button>
+                    </div>
+                </div>
+            ) : (
+                <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                        <Input
+                            value={code}
+                            onChange={e => { setCode(e.target.value); setResult(null); }}
+                            placeholder="Mã ghép nối, ví dụ K7P2-9QXM"
+                            aria-label="Mã ghép nối"
+                            className="max-w-xs"
+                        />
+                        <Button icon="link" isLoading={busy} disabled={code.replace(/[^A-Za-z0-9]/g, '').length < 8} onClick={() => void connect()}>Ghép nối</Button>
+                    </div>
+                    {result && <p className={`text-[13px] font-semibold ${result.ok ? 'text-emerald-700' : 'text-red-700'}`}>{result.message}</p>}
+                </div>
+            )}
+        </section>
+    );
+};
+
+/**
  * Đồng bộ với Google Sheet: tạo file từ mẫu, bật đồng bộ hai chiều trong file, dán Link kết nối. Đã kết nối thì xem tình trạng,
  * đặt tên của mình, đồng bộ ngay, ngắt kết nối. Việc tạo trên máy tự lên file. Link chia sẻ file thường vẫn dùng được (chỉ đọc).
  */
@@ -597,6 +664,7 @@ const SettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             <div className="space-y-4">
                 <DepartmentSection />
                 <SheetSection />
+                <NhacViecAppSection />
                 <ul className="divide-y divide-slate-100 rounded-card border border-slate-200 bg-white">
                     <li className="flex items-center justify-between gap-3 px-4 py-3">
                         <span id="cd-chay-nen" className="text-[14px] text-slate-800">

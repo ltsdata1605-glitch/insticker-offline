@@ -57,10 +57,10 @@ export interface Reminder {
     /** Dừng nhắc lặp lại */
     stopped?: boolean;
     /**
-     * Việc trên Google Sheet (mã việc trong file). Kết nối bằng link chia sẻ (chỉ đọc) thì sửa trong file; đồng bộ hai chiều thì sửa
+     * Việc trên Google Sheet (mã việc trong file) hoặc từ app Nhắc việc (mã việc trên máy chủ, do quản lý giao). Kết nối bằng link chia sẻ (chỉ đọc) thì sửa trong file; đồng bộ hai chiều thì sửa
      * ngay trong app. `taskId` rỗng: việc tạo trên máy đang chờ gửi lên file.
      */
-    source?: { kind: 'sheet'; taskId: string };
+    source?: { kind: 'sheet'; taskId: string } | { kind: 'nhacviec'; taskId: string };
     /** Người xử lý, người giao (việc từ Google Sheet) */
     assignee?: string;
     assigner?: string;

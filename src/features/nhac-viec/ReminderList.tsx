@@ -55,6 +55,8 @@ export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (r
     const fromSheet = view.reminder.source?.kind === 'sheet';
     // Chỉ đọc file (link chia sẻ): sửa trong Google Sheet. Đồng bộ hai chiều: sửa ngay trong app.
     const editInSheet = fromSheet && !bridge;
+    // Việc từ app Nhắc việc do quản lý giao: không sửa, không xoá trên máy (muốn đổi thì sửa trong app Nhắc việc)
+    const fromApp = view.reminder.source?.kind === 'nhacviec';
     const fileUrl = sheet?.mode === 'bridge' ? sheet.sheetUrl : sheet?.url;
     const { reminder, state, occ, next } = view;
     const style = STATE_STYLE[state];
@@ -79,6 +81,7 @@ export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (r
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${style.className}`}>{style.label}</span>
                     {reminder.department && <span data-testid="bo-phan-viec" className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700 ring-1 ring-violet-200">{reminder.department}</span>}
                     {fromSheet && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">Google Sheet · {reminder.source!.taskId || 'đang gửi'}</span>}
+                    {fromApp && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 ring-1 ring-indigo-200">App Nhắc việc · quản lý giao</span>}
                     {reminder.priority !== 'normal' && (
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${reminder.priority === 'urgent' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'}`}>
                             {PRIORITY_TEXT[reminder.priority]}
@@ -141,7 +144,7 @@ export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (r
                     <Button size="sm" variant="secondary" onClick={() => saveReminder({ ...reminder, stopped: false, armedAt: Date.now(), updatedAt: Date.now() })}>Bật lại</Button>
                 )}
                 <Button size="sm" variant="secondary" icon="copy" aria-label={`Nhân bản ${reminder.title}`} title="Nhân bản: tạo việc mới giống việc này" onClick={() => onCopy(reminder)} />
-                {editInSheet ? (
+                {fromApp ? null : editInSheet ? (
                     // Việc giao từ Google Sheet (chỉ đọc): sửa trong file, app tự cập nhật ở lần đồng bộ sau
                     <Button size="sm" variant="secondary" icon="externalLink" aria-label={`Mở Google Sheet của ${reminder.title}`} title="Sửa việc này trong Google Sheet"
                         onClick={() => fileUrl && void window.stickerDesktop.reminders.openSheet(fileUrl)} />

@@ -4,6 +4,7 @@ import type { BridgeResponse, ReminderPopupData, SheetFetchResult } from '../../
 import { toast } from '../../components/shared/ui/toast';
 import type { SheetReadResult, SheetTable } from './sheetTasks';
 import { SYNC_EVERY, checklistIdFor, mergeSheetChecklists, mergeSheetTasks, readSheetTables, sheetIdFromUrl } from './sheetTasks';
+import { NHAC_VIEC_SYNC_EVERY, mergeNhacViecTasks, pendingDoneReports, type NhacVieccTask, type NhacViecLink } from './nhacViecApp';
 import type { BridgeResult, DoneEntry, NewOp, OutboxOp, SheetEvent } from './sheetBridge';
 import {
     BRIDGE_SYNC_EVERY, BRIDGE_V2, adoptTemplate, applyDoneLog, applyEvents, applyResults, bridgeLinkFrom, buildOps, doneToday, enqueue, localReminders, localTemplates,
@@ -75,6 +76,8 @@ interface NhacViecState {
     department?: string;
     /** Đã báo quản lý, người giao: việc quá hạn, lần cần hỗ trợ (khoá → lúc báo) */
     watchSeen?: Record<string, number>;
+    /** Ghép nối với app Nhắc việc (máy chủ): nhận việc quản lý giao cho kho */
+    nhacViec?: NhacViecLink;
 }
 
 const SHEET_ERRORS: Record<Exclude<SheetFetchResult, { ok: true }>['reason'], string> = {
@@ -196,6 +199,11 @@ interface NhacViecApi {
     connectSheet: (url: string) => Promise<{ ok: boolean; message: string }>;
     disconnectSheet: () => void;
     syncSheet: () => Promise<void>;
+    /** Việc nhận từ app Nhắc việc: máy đã ghép nối với kho nào (trống là chưa ghép nối) */
+    nhacViec: NhacViecLink | null;
+    connectNhacViec: (code: string) => Promise<{ ok: boolean; message: string }>;
+    disconnectNhacViec: () => void;
+    syncNhacViec: () => Promise<void>;
 }
 
 const Ctx = createContext<NhacViecApi | null>(null);
@@ -689,6 +697,42 @@ export const NhacViecProvider: React.FC<{ enabled: boolean; onOpen: () => void; 
         }
     }, [enabled, runBridgeSync, runSheetSync]);
 
+    // ---------- Việc từ app Nhắc việc (máy chủ) ----------
+    const nhacViecBusy = useRef(false);
+    const syncNhacViec = useCallback(async () => {
+        const api = desktop();
+        const link = refs.current.state.nhacViec;
+        if (!api || !link || nhacViecBusy.current) return;
+        nhacViecBusy.current = true;
+        try {
+            const at = Date.now();
+            const res = await api.nhacViecTasks(link.token);
+            if (!res.ok) {
+                const message = res.status === 401 ? 'Máy đã bị thu hồi trong app Nhắc việc. Ghép nối lại bằng mã mới.' : res.message;
+                commitState({ ...refs.current.state, nhacViec: { ...link, lastSyncAt: at, lastOk: false, lastMessage: message } });
+                return;
+            }
+            const tasks = (((res.data as { tasks?: NhacVieccTask[] } | null)?.tasks) ?? []) as NhacVieccTask[];
+            // Báo việc đã xong trước, rồi mới nhận việc mới
+            const reported = { ...link.reported };
+            const by = link.deviceName || 'Máy Tools';
+            for (const report of pendingDoneReports(refs.current.reminders, tasks, link, by)) {
+                const out = await api.nhacViecDone(link.token, { id: report.taskId, by: report.by, at: report.at });
+                if (out.ok || out.status === 404 || out.status === 409) reported[report.taskId] = report.at;
+                else if (out.status === 401) break;
+            }
+            const current = refs.current.state.nhacViec ?? link;
+            const merged = mergeNhacViecTasks(refs.current.reminders, tasks, at);
+            if (merged.added.length || merged.updated || merged.removed) commitReminders(merged.reminders);
+            if (merged.added.length) toast.success(`Có ${merged.added.length} việc mới từ app Nhắc việc`);
+            commitState({ ...refs.current.state, nhacViec: { ...current, reported, lastSyncAt: at, lastOk: true, lastMessage: undefined } });
+        } catch (error) {
+            console.error('[Nhắc việc] Không đồng bộ được với app Nhắc việc', error);
+        } finally {
+            nhacViecBusy.current = false;
+        }
+    }, [commitReminders, commitState]);
+
     // Có thay đổi trên máy: gửi sau một chút, gộp nhiều thay đổi liền nhau thành một lần gửi
     const syncTimer = useRef<number | undefined>(undefined);
     const syncSheetRef = useRef(syncSheet);
@@ -725,6 +769,18 @@ export const NhacViecProvider: React.FC<{ enabled: boolean; onOpen: () => void; 
             offRecheck?.();
         };
     }, [loaded, enabled, sheetUrl, sheetMode]);
+
+    const nhacViecToken = state.nhacViec?.token;
+    useEffect(() => {
+        if (!loaded || !enabled || !nhacViecToken) return;
+        void syncNhacViec();
+        const timer = window.setInterval(() => void syncNhacViec(), NHAC_VIEC_SYNC_EVERY);
+        const offRecheck = desktop()?.onRecheck(() => void syncNhacViec());
+        return () => {
+            window.clearInterval(timer);
+            offRecheck?.();
+        };
+    }, [loaded, enabled, nhacViecToken, syncNhacViec]);
 
     useEffect(() => () => window.clearTimeout(syncTimer.current), []);
 
@@ -1046,9 +1102,28 @@ export const NhacViecProvider: React.FC<{ enabled: boolean; onOpen: () => void; 
                 commitState({ ...rest });
             },
             syncSheet,
+            nhacViec: state.nhacViec ?? null,
+            connectNhacViec: async code => {
+                const api = desktop();
+                if (!api) return { ok: false, message: 'Chỉ ghép nối được trên app Tools' };
+                const deviceName = refs.current.state.department ? `Máy ${refs.current.state.department}` : 'Máy Tools';
+                const res = await api.nhacViecPair(code.trim(), deviceName);
+                if (!res.ok) return { ok: false, message: res.status === 404 || res.status === 400 ? res.message : `Chưa ghép nối được: ${res.message}` };
+                const data = res.data as { token: string; storeCode: string };
+                commitState({ ...refs.current.state, nhacViec: { token: data.token, storeCode: data.storeCode, deviceName, connectedAt: Date.now(), reported: {} } });
+                void syncNhacViec();
+                return { ok: true, message: `Đã ghép nối với kho ${data.storeCode}` };
+            },
+            disconnectNhacViec: () => {
+                // Bỏ việc nhận từ app Nhắc việc, giữ việc tự tạo trên máy. Muốn thu hồi hẳn thì quản lý bấm Thu hồi trong app Nhắc việc.
+                commitReminders(refs.current.reminders.filter(item => item.source?.kind !== 'nhacviec'));
+                const { nhacViec: _removed, ...rest } = refs.current.state;
+                commitState({ ...rest });
+            },
+            syncNhacViec,
         };
     }, [loaded, now, reminders, templates, runs, state, syncing, media, openRequest, commitReminders, commitTemplates, commitRuns, commitState, commitMedia, collectMedia, openRunFor,
-        startNewRun, runSheetSync, runBridgeSync, syncSheet, enqueueOps, complete, ackMany, requestHelp, adoptForSheet]);
+        startNewRun, runSheetSync, runBridgeSync, syncSheet, enqueueOps, complete, ackMany, requestHelp, adoptForSheet, syncNhacViec]);
 
     return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 };

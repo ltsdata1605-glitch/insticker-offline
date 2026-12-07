@@ -1,3 +1,4 @@
+import type { NhacViecCallResult } from './nhacViecApp';
 // Hợp đồng dùng chung giữa main process và giao diện. Chỉ chứa kiểu, không chứa code chạy.
 
 /** A4 theo hướng giấy, hoặc giấy cuộn (K80): chiều cao đo từ nội dung lúc dựng bản in. */
@@ -226,5 +227,11 @@ export interface DesktopApi {
     readSheetLinkFromClipboard(): Promise<string>;
     /** Mở link Google Sheet trong trình duyệt của máy */
     openSheet(url: string): Promise<void>;
+    /** App Nhắc việc: đổi mã ghép nối lấy mã thiết bị (data: { token, storeCode }) */
+    nhacViecPair(code: string, deviceName: string): Promise<NhacViecCallResult>;
+    /** App Nhắc việc: lấy việc đang giao cho kho của máy (data: { tasks, now }) */
+    nhacViecTasks(token: string): Promise<NhacViecCallResult>;
+    /** App Nhắc việc: báo máy đã xong một việc */
+    nhacViecDone(token: string, body: { id: string; by: string; at: number }): Promise<NhacViecCallResult>;
   };
 }

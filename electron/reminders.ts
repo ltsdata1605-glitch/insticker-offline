@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { VolumeBoost } from './volume';
 import type { BackgroundSettings, BridgeRequest, BridgeResponse, ReminderAction, ReminderPopupData, SheetFetchResult } from './contract';
+import { fetchNhacViecTasks, pairNhacViec, reportNhacViecDone } from './nhacViecApp';
 
 interface HostOptions {
   origin: string;
@@ -277,11 +278,13 @@ export class ReminderHost {
     }
   }
 
-  private assertPopup(event: IpcMainInvokeEvent): void {
+  private isPopup(event: IpcMainInvokeEvent): boolean {
     const frameUrl = event.senderFrame?.url ?? '';
-    if (!this.popup || this.popup.isDestroyed() || event.sender !== this.popup.webContents || !frameUrl.startsWith(`${this.options.origin}/`)) {
-      throw new Error('Nguồn gọi không hợp lệ');
-    }
+    return !!this.popup && !this.popup.isDestroyed() && event.sender === this.popup.webContents && frameUrl.startsWith(`${this.options.origin}/`);
+  }
+
+  private assertPopup(event: IpcMainInvokeEvent): void {
+    if (!this.isPopup(event)) throw new Error('Nguồn gọi không hợp lệ');
   }
 
   private attention(popup: BrowserWindow): void {
@@ -432,13 +435,14 @@ export class ReminderHost {
       this.forward({ key: item.key, action: action.action, minutes });
       this.closePopup(item.key);
     });
+    // Hai lệnh dưới chỉ là gợi ý giao diện: cửa sổ đã đóng (hoặc đang đóng) thì bỏ qua, không báo lỗi
     ipcMain.handle('reminder:popup-size', (event, height: number) => {
-      this.assertPopup(event);
+      if (!this.isPopup(event)) return;
       this.resizePopup(Number(height));
     });
     // Cửa sổ nhắc đang kêu: mở to hết âm lượng; tắt tiếng hoặc đóng thì trả lại mức cũ
     ipcMain.handle('reminder:popup-sound', (event, playing: boolean) => {
-      this.assertPopup(event);
+      if (!this.isPopup(event)) return;
       if (playing === true && this.settings.maxVolume) this.volume.raise();
       else if (playing !== true) this.volume.restore();
     });
@@ -481,6 +485,19 @@ export class ReminderHost {
       this.assertMain(event);
       const text = String(await clipboard.readText()).trim();
       return SHEET_PATTERN.test(text) || isBridgeLink(text, this.options.isTest) ? text : '';
+    });
+    // App Nhắc việc (máy chủ): chỉ nhận lệnh từ giao diện chính
+    ipcMain.handle('nhacviec:pair', (event, code: string, deviceName: string) => {
+      this.assertMain(event);
+      return pairNhacViec(String(code).slice(0, 12), String(deviceName ?? '').slice(0, 80), this.options.isTest);
+    });
+    ipcMain.handle('nhacviec:tasks', (event, token: string) => {
+      this.assertMain(event);
+      return fetchNhacViecTasks(String(token), this.options.isTest);
+    });
+    ipcMain.handle('nhacviec:done', (event, token: string, body: { id: string; by: string; at: number }) => {
+      this.assertMain(event);
+      return reportNhacViecDone(String(token), { id: String(body?.id ?? ''), by: String(body?.by ?? '').slice(0, 60), at: Number(body?.at) || Date.now() }, this.options.isTest);
     });
     ipcMain.handle('sheet:open', (event, url: string) => {
       this.assertMain(event);

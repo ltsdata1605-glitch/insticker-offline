@@ -58,6 +58,9 @@ const api: DesktopApi = {
     bridge: (link, request) => ipcRenderer.invoke('sheet:bridge', link, request),
     openSheet: (url) => ipcRenderer.invoke('sheet:open', url),
     readSheetLinkFromClipboard: () => ipcRenderer.invoke('sheet:clipboard'),
+    nhacViecPair: (code, deviceName) => ipcRenderer.invoke('nhacviec:pair', code, deviceName),
+    nhacViecTasks: (token) => ipcRenderer.invoke('nhacviec:tasks', token),
+    nhacViecDone: (token, body) => ipcRenderer.invoke('nhacviec:done', token, body),
   },
 };
 
