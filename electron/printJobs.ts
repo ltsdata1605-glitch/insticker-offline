@@ -230,9 +230,13 @@ export class PrintJobs {
   }
 
   private renderPdf(job: Job, pageRanges?: string): Promise<Buffer> {
+    // Khổ A4/A5 ép cứng ở đây thay vì tin @page trong CSS: có máy cho ra Letter (279mm) nên tờ 297mm bị đẩy sang trang mới.
+    const fixed = job.paper.kind === 'a4' || job.paper.kind === 'a5' ? job.paper : null;
     return job.win.webContents.printToPDF({
       printBackground: true,
-      preferCSSPageSize: true,
+      preferCSSPageSize: !fixed,
+      pageSize: fixed ? (fixed.kind === 'a5' ? 'A5' : 'A4') : undefined,
+      landscape: fixed ? fixed.landscape : undefined,
       margins: { top: 0, bottom: 0, left: 0, right: 0 },
       pageRanges,
     });

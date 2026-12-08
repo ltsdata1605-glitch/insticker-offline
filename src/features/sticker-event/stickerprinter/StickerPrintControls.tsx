@@ -139,6 +139,12 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
     // Sync từ parent khi có thay đổi bên ngoài (ví dụ: restore history)
     useEffect(() => { setLocalStartNumber(drawStartNumber); }, [drawStartNumber]);
     useEffect(() => { setLocalTotalTickets(drawTotalTickets); }, [drawTotalTickets]);
+    // Ô "Số kết thúc" là số mã cuối cùng. Giữ chuỗi nhập riêng để gõ từng chữ không bị giật lại.
+    // Giữ chuỗi nhập của ô Số bắt đầu để có thể xoá hết số rồi gõ lại; chuẩn hoá khi rời ô.
+    const [startInput, setStartInput] = useState(String(drawStartNumber));
+    useEffect(() => { setStartInput(String(localStartNumber)); }, [localStartNumber]);
+    const [qtyInput, setQtyInput] = useState(String(drawTotalTickets));
+    useEffect(() => { setQtyInput(String(localTotalTickets)); }, [localTotalTickets]);
 
     // Debounce: chỉ lan truyền giá trị mới lên parent sau 400ms ngừng gõ
     useEffect(() => {
@@ -302,8 +308,13 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
                                         <Input
                                             type="number" inputMode="decimal"
                                             min="1"
-                                            value={localStartNumber}
-                                            onChange={(e) => setLocalStartNumber(Math.max(1, parseInt(e.target.value) || 1))}
+                                            value={startInput}
+                                            onChange={(e) => {
+                                                setStartInput(e.target.value);
+                                                const n = parseInt(e.target.value);
+                                                if (Number.isFinite(n) && n >= 1) setLocalStartNumber(n);
+                                            }}
+                                            onBlur={() => setStartInput(String(localStartNumber))}
                                             className="text-xs font-semibold"
                                         />
                                     </label>
@@ -312,8 +323,13 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
                                         <Input
                                             type="number" inputMode="decimal"
                                             min="1"
-                                            value={localTotalTickets}
-                                            onChange={(e) => setLocalTotalTickets(Math.max(1, parseInt(e.target.value) || 1))}
+                                            value={qtyInput}
+                                            onChange={(e) => {
+                                                setQtyInput(e.target.value);
+                                                const n = parseInt(e.target.value);
+                                                if (Number.isFinite(n) && n >= 1) setLocalTotalTickets(n);
+                                            }}
+                                            onBlur={() => setQtyInput(String(localTotalTickets))}
                                             className="text-xs font-semibold"
                                         />
                                     </label>
