@@ -7,7 +7,8 @@ import { BarcodeField } from './BarcodeField';
 import { BatchItem, TicketDrawData } from './types';
 import { DrawTicketBlock } from './DrawTicketBlock';
 import { useContentEditable } from './useContentEditable';
-import { renderAmountDiscount, renderPercentDiscount } from './discountHelpers';
+import { renderPercentDiscount, amountDiscountHtml, escapeHtml } from './discountHelpers';
+import { SyncedEditable } from './SyncedEditable';
 import { getStickerPreviewStyles } from './stickerPreviewStyles';
 import { normalizeStickerPriceUnit, formatDiscountAmount } from '../utils/format';
 import { FloatingFormatToolbar } from './FloatingFormatToolbar';
@@ -297,45 +298,35 @@ export const StickerPrintPreview: React.FC<StickerPrintPreviewProps> = ({
                                     <BarcodeCanvas value={item.imei} />
                                 </div>
                             )}
-                            <div className={`header-text ${activeField === 'header' ? 'active-field' : ''}`} style={stickerType === 'gia_soc' ? { color: 'white', backgroundColor: 'transparent' } : { color: 'black', backgroundColor: 'transparent' }} contentEditable suppressContentEditableWarning onClick={() => setActiveField('header')} onBlur={(e) => setHeaderTextContent(e.currentTarget.innerText)}>{headerTextContent}</div>
+                            <SyncedEditable className={`header-text ${activeField === 'header' ? 'active-field' : ''}`} style={stickerType === 'gia_soc' ? { color: 'white', backgroundColor: 'transparent' } : { color: 'black', backgroundColor: 'transparent' }} text={headerTextContent} onClick={() => setActiveField('header')} onBlur={(e) => setHeaderTextContent(e.currentTarget.innerText)} />
                             {stickerType === 'gio_vang' && (
-                                <div className={`sub-header ${activeField === 'subHeader' ? 'active-field' : ''}`} contentEditable suppressContentEditableWarning onClick={() => setActiveField('subHeader')} onBlur={(e) => setSubHeaderTextContent(e.currentTarget.innerText)}>{subHeaderTextContent}</div>
+                                <SyncedEditable className={`sub-header ${activeField === 'subHeader' ? 'active-field' : ''}`} text={subHeaderTextContent} onClick={() => setActiveField('subHeader')} onBlur={(e) => setSubHeaderTextContent(e.currentTarget.innerText)} />
                             )}
-                            <div key={discountDisplayMode} className={`extra1 ${activeField === 'percent' ? 'active-field' : ''}`} contentEditable suppressContentEditableWarning onClick={() => setActiveField('percent')} onBlur={(e) => updateBatchItem?.(item.id, { percent: e.currentTarget.innerText })}>
-                                {discountDisplayMode === 'amount'
-                                    ? renderAmountDiscount(item.oldPrice, item.newPrice) || item.percent
-                                    : item.percent}
-                            </div>
-                            <div 
-                                className={`old ${activeField === 'oldPrice' ? 'active-field' : ''}`} 
-                                onInput={handlePriceInput} 
-                                contentEditable 
-                                suppressContentEditableWarning 
+                            <SyncedEditable key={discountDisplayMode} className={`extra1 ${activeField === 'percent' ? 'active-field' : ''}`} html={(discountDisplayMode === 'amount' ? amountDiscountHtml(item.oldPrice, item.newPrice) : null) ?? escapeHtml(item.percent)} onClick={() => setActiveField('percent')} onBlur={(e) => updateBatchItem?.(item.id, { percent: e.currentTarget.innerText })} />
+                            <SyncedEditable
+                                className={`old ${activeField === 'oldPrice' ? 'active-field' : ''}`}
+                                text={item.oldPrice}
+                                onInput={handlePriceInput}
                                 onClick={() => setActiveField('oldPrice')}
                                 onBlur={(e) => {
                                     const val = e.currentTarget.innerText;
                                     const newPercent = renderPercentDiscount(val, item.newPrice) || '';
                                     updateBatchItem?.(item.id, { oldPrice: val, percent: newPercent });
                                 }}
-                            >
-                                {item.oldPrice}
-                            </div>
-                            <div className={`name ${activeField === 'name' ? 'active-field' : ''}`} contentEditable suppressContentEditableWarning onClick={() => setActiveField('name')} onBlur={(e) => updateBatchItem?.(item.id, { name: e.currentTarget.innerText })}>{item.name}</div>
-                            <div 
-                                className={`extra2 ${activeField === 'newPrice' ? 'active-field' : ''}`} 
-                                onInput={handlePriceInput} 
-                                contentEditable 
-                                suppressContentEditableWarning 
+                            />
+                            <SyncedEditable className={`name ${activeField === 'name' ? 'active-field' : ''}`} text={item.name} onClick={() => setActiveField('name')} onBlur={(e) => updateBatchItem?.(item.id, { name: e.currentTarget.innerText })} />
+                            <SyncedEditable
+                                className={`extra2 ${activeField === 'newPrice' ? 'active-field' : ''}`}
+                                text={item.newPrice}
+                                onInput={handlePriceInput}
                                 onClick={() => setActiveField('newPrice')}
                                 onBlur={(e) => {
                                     const val = e.currentTarget.innerText;
                                     const newPercent = renderPercentDiscount(item.oldPrice, val) || '';
                                     updateBatchItem?.(item.id, { newPrice: val, percent: newPercent });
                                 }}
-                            >
-                                {item.newPrice}
-                            </div>
-                            <div className={`footer-text ${activeField === 'footer' ? 'active-field' : ''}`} contentEditable suppressContentEditableWarning onClick={() => setActiveField('footer')} onBlur={(e) => setFooterTextContent(e.currentTarget.innerText)}>{footerTextContent}</div>
+                            />
+                            <SyncedEditable className={`footer-text ${activeField === 'footer' ? 'active-field' : ''}`} text={footerTextContent} onClick={() => setActiveField('footer')} onBlur={(e) => setFooterTextContent(e.currentTarget.innerText)} />
                         </div>
                         ))}
                         {batchItems.filter(it => it.selected).length > 20 && (
@@ -353,11 +344,7 @@ export const StickerPrintPreview: React.FC<StickerPrintPreviewProps> = ({
                         {stickerType === 'gio_vang' && (
                             <div className={`sub-header ${activeField === 'subHeader' ? 'active-field' : ''}`} ref={subHeaderEditable.ref} onInput={subHeaderEditable.handleInput} contentEditable suppressContentEditableWarning onClick={() => setActiveField('subHeader')} />
                         )}
-                        <div key={discountDisplayMode} className={`extra1 ${activeField === 'percent' ? 'active-field' : ''}`} ref={percentRef} contentEditable suppressContentEditableWarning onClick={() => setActiveField('percent')}>
-                            {discountDisplayMode === 'amount'
-                                ? renderAmountDiscount(previewOldPrice, previewNewPrice)
-                                : renderPercentDiscount(previewOldPrice, previewNewPrice)}
-                        </div>
+                        <SyncedEditable key={discountDisplayMode} className={`extra1 ${activeField === 'percent' ? 'active-field' : ''}`} ref={percentRef} html={discountDisplayMode === 'amount' ? (amountDiscountHtml(previewOldPrice, previewNewPrice) ?? '') : escapeHtml(renderPercentDiscount(previewOldPrice, previewNewPrice))} onClick={() => setActiveField('percent')} />
                         <div className={`old ${activeField === 'oldPrice' ? 'active-field' : ''}`} ref={oldPriceEditable.ref} onInput={onOldPriceInput} contentEditable suppressContentEditableWarning onClick={() => setActiveField('oldPrice')} />
                         <div className={`name ${activeField === 'name' ? 'active-field' : ''}`} ref={nameEditable.ref} onInput={nameEditable.handleInput} contentEditable suppressContentEditableWarning onClick={() => setActiveField('name')} />
                         <div className={`extra2 ${activeField === 'newPrice' ? 'active-field' : ''}`} ref={newPriceEditable.ref as React.RefObject<HTMLDivElement>} onInput={onNewPriceInput} contentEditable suppressContentEditableWarning onClick={() => setActiveField('newPrice')} />
