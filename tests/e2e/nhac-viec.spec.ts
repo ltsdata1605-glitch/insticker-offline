@@ -437,7 +437,8 @@ test('Nhận việc từ Google Sheet: dán link đã sao chép, báo việc m�
   // Clipboard chưa có link Google Sheet thì nhắc cách sao chép
   await app.evaluate(({ clipboard }) => clipboard.writeText('nội dung khác'));
   await settings.getByRole('button', { name: 'Dán link đã sao chép' }).click();
-  await expect(settings.getByRole('alert')).toContainText('Chưa có Link kết nối');
+  // Máy không có giọng tiếng Việt (CI Windows) hiện thêm một thông báo alert khác, nên chỉ lấy đúng thông báo về link
+  await expect(settings.getByRole('alert').filter({ hasText: 'Chưa có Link kết nối' })).toContainText('Chưa có Link kết nối');
 
   // Sao chép link trong Google Sheet rồi bấm một nút là kết nối
   await app.evaluate(({ clipboard }) => clipboard.writeText('https://docs.google.com/spreadsheets/d/1DrQV5W-YitTXIvEXjRfmqNStHy5MqC2AFDnWsOnCXyg/edit?usp=sharing'));
