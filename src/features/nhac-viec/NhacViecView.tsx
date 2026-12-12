@@ -8,7 +8,6 @@ import { Tabs } from '../../components/shared/ui/Tabs';
 import { AppIcon } from '../../components/shared/ui/icon/AppIcon';
 import { TopBarActions } from '../../components/shared/ui/TopBarActions';
 import { toast } from '../../components/shared/ui/toast';
-import { ghiClipboard } from '../../components/shared/ui/saoChep';
 import type { BackgroundChange, BackgroundSettings } from '../../../electron/contract';
 import type { ChecklistRun, ChecklistTemplate, Reminder } from './nhacViecModel';
 import {
@@ -16,11 +15,8 @@ import {
     statsBetween, timeOfDay, weekdayName,
 } from './nhacViecModel';
 import { clockNow, useNhacViec } from './NhacViecProvider';
-import { TEMPLATE_COPY_URL } from './sheetTasks';
-import { BRIDGE_V2 } from './sheetBridge';
 import { OccDialog } from './ReminderDialogs';
 import { checkTabPassword } from '../sticker-event/tabAccess';
-import bridgeScript from '../../../scripts/google-sheet/cau-noi-nhac-viec.gs?raw';
 import { ReminderForm } from './ReminderForm';
 import { ReminderList, ReminderRow, sortedViews } from './ReminderList';
 import { TemplateForm } from './TemplateForm';
@@ -100,7 +96,7 @@ const RunRow: React.FC<{ run: ChecklistRun; now: number; onOpen: () => void; onD
 
 /** Tab Checklist: các mẫu (bắt đầu lượt, sửa), lượt đang làm, lượt gần đây. */
 const ChecklistPanel: React.FC<{ onOpenRun: (run: ChecklistRun) => void; onEditTemplate: (template: ChecklistTemplate | null) => void; onCopyTemplate: (template: ChecklistTemplate) => void }> = ({ onOpenRun, onEditTemplate, onCopyTemplate }) => {
-    const { visibleTemplates: templates, runs, now, openRunFor, sheet, deleteRun, bridgeV2 } = useNhacViec();
+    const { visibleTemplates: templates, runs, now, openRunFor, deleteRun } = useNhacViec();
     const today = dateKey(now);
     const { active, stale, finished } = splitRuns(runs, today);
     const recent = finished.slice(0, 30);
@@ -135,7 +131,6 @@ const ChecklistPanel: React.FC<{ onOpenRun: (run: ChecklistRun) => void; onEditT
                                     <p className="text-[15px] font-bold text-slate-900 break-words">
                                         {template.name}
                                         {template.department && <span className="ml-2 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700 ring-1 ring-violet-200">{template.department}</span>}
-                                        {template.source?.kind === 'sheet' && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">Google Sheet</span>}
                                     </p>
                                     <p className="text-[12px] text-slate-500">
                                         {template.items.length} việc · {scheduleText(template)}{template.assignee ? ` · Người làm: ${template.assignee}` : ''}{template.description ? ` · ${template.description}` : ''}
@@ -151,13 +146,7 @@ const ChecklistPanel: React.FC<{ onOpenRun: (run: ChecklistRun) => void; onEditT
                                     onClick={event => { event.stopPropagation(); open(); }}>{run?.finishedAt ? 'Xem' : run ? 'Làm tiếp' : 'Bắt đầu'}</Button>
                                 <Button size="sm" variant="secondary" icon="copy" aria-label={`Nhân bản ${template.name}`} title="Nhân bản: tạo mẫu mới giống mẫu này"
                                     onClick={event => { event.stopPropagation(); onCopyTemplate(template); }} />
-                                {/* Checklist từ file: đồng bộ hai chiều (script mới) thì sửa ngay trong app, chỉ đọc thì sửa trong file */}
-                                {template.source?.kind === 'sheet' && !bridgeV2 ? (
-                                    <Button size="sm" variant="secondary" icon="externalLink" aria-label={`Mở Google Sheet của ${template.name}`} title="Sửa checklist này trong Google Sheet"
-                                        onClick={event => { event.stopPropagation(); const url = sheet?.mode === 'bridge' ? sheet.sheetUrl : sheet?.url; if (url) void window.stickerDesktop.reminders.openSheet(url); }} />
-                                ) : (
-                                    <Button size="sm" variant="secondary" icon="edit" aria-label={`Sửa ${template.name}`} onClick={event => { event.stopPropagation(); onEditTemplate(template); }} />
-                                )}
+                                <Button size="sm" variant="secondary" icon="edit" aria-label={`Sửa ${template.name}`} onClick={event => { event.stopPropagation(); onEditTemplate(template); }} />
                             </li>
                         );
                     })}
@@ -264,7 +253,7 @@ const TodayPanel: React.FC<{ onEdit: (reminder: Reminder) => void; onCopy: (remi
 
 /** Tab Thống kê: tỉ lệ hoàn tất đúng hạn, việc hay có vấn đề, nhắc việc đã xong và bị lỡ. */
 const StatsPanel: React.FC<{ onOpenRun: (run: ChecklistRun) => void }> = ({ onOpenRun }) => {
-    const { visibleReminders: reminders, runs, now, bridgeV2 } = useNhacViec();
+    const { visibleReminders: reminders, runs, now } = useNhacViec();
     const [days, setDays] = useState(7);
     const from = startOfDay(now) - (days - 1) * DAY;
     // Tính đến đúng lúc này: `now` trên màn chỉ cập nhật 30 giây một lần, lượt vừa bắt đầu vẫn phải được đếm
@@ -305,11 +294,9 @@ const StatsPanel: React.FC<{ onOpenRun: (run: ChecklistRun) => void }> = ({ onOp
                                 <tr>
                                     <th className="py-1 pr-2 text-left">Người</th>
                                     <th className="px-2 text-right">Lần hạn</th>
-                                    {bridgeV2 && <th className="px-2 text-right">Đã nhận</th>}
                                     <th className="px-2 text-right">Đúng hạn</th>
                                     <th className="px-2 text-right">Trễ</th>
                                     <th className="px-2 text-right">Chưa xong</th>
-                                    {bridgeV2 && <th className="pl-2 text-right">Cần hỗ trợ</th>}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -317,11 +304,9 @@ const StatsPanel: React.FC<{ onOpenRun: (run: ChecklistRun) => void }> = ({ onOp
                                     <tr key={person.name} data-testid="thong-ke-nguoi">
                                         <td className="py-1.5 pr-2 font-semibold text-slate-800">{person.name}</td>
                                         <td className="px-2 text-right">{person.total}</td>
-                                        {bridgeV2 && <td className="px-2 text-right">{person.acked}</td>}
                                         <td className="px-2 text-right font-bold text-emerald-700">{person.onTime}</td>
                                         <td className={`px-2 text-right font-bold ${person.late ? 'text-amber-700' : 'text-slate-400'}`}>{person.late}</td>
                                         <td className={`px-2 text-right font-bold ${person.open ? 'text-rose-600' : 'text-slate-400'}`}>{person.open}</td>
-                                        {bridgeV2 && <td className={`pl-2 text-right font-bold ${person.help ? 'text-amber-700' : 'text-slate-400'}`}>{person.help}</td>}
                                     </tr>
                                 ))}
                             </tbody>
@@ -348,48 +333,8 @@ const StatsPanel: React.FC<{ onOpenRun: (run: ChecklistRun) => void }> = ({ onOp
     );
 };
 
-const SheetStep: React.FC<{ n: number; title: string; children: React.ReactNode }> = ({ n, title, children }) => (
-    <li className="flex gap-3">
-        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-600 text-[12px] font-black text-white">{n}</span>
-        <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-[14px] font-bold text-slate-800">{title}</p>
-            {children}
-        </div>
-    </li>
-);
-
 /**
- * Script cầu nối trong file là bản cũ: hướng dẫn quản lý dán script mới (sao chép sẵn từ app) để dùng Đã nhận, Cần hỗ trợ, ảnh khi
- * xong, checklist từ app và trang Tổng quan.
- */
-const ScriptUpdate: React.FC<{ sheetUrl?: string }> = ({ sheetUrl }) => {
-    const copy = async () => {
-        if (await ghiClipboard(bridgeScript)) toast.success('Đã sao chép script mới, dán vào Apps Script của file');
-        else toast.error('Không sao chép được, thử lại');
-    };
-    return (
-        <div data-testid="cap-nhat-script" className="space-y-2 rounded-control border border-amber-300 bg-amber-50 px-3 py-2.5 text-[12px] text-amber-950">
-            <p className="text-[13px]">
-                <strong>Script trong file Google Sheet là bản cũ.</strong> Cập nhật để dùng Đã nhận, Cần hỗ trợ, ảnh khi xong, checklist tạo trong app lên file và trang
-                Tổng quan. Quản lý làm một lần, khoảng 3 phút:
-            </p>
-            <ol className="list-decimal space-y-0.5 pl-5">
-                <li>Bấm <strong>Sao chép script mới</strong> bên dưới.</li>
-                <li>Mở file Google Sheet → menu <strong>Tiện ích mở rộng → Apps Script</strong>, xoá hết nội dung Mã.gs, dán vào, bấm <strong>Lưu</strong>.</li>
-                <li>Tải lại trang file, menu <strong>Nhắc việc → Cập nhật file cho app mới</strong>, cho phép quyền (để lưu ảnh nhân viên gửi vào Drive).</li>
-                <li>Trong Apps Script: <strong>Triển khai → Quản lý bản triển khai</strong> → bút chì → Phiên bản: <strong>Phiên bản mới</strong> → <strong>Triển khai</strong>. Link kết nối giữ nguyên.</li>
-            </ol>
-            <div className="flex flex-wrap gap-2">
-                <Button size="sm" icon="copy" onClick={() => void copy()}>Sao chép script mới</Button>
-                {sheetUrl && <Button size="sm" variant="secondary" icon="externalLink" onClick={() => void window.stickerDesktop.reminders.openSheet(sheetUrl)}>Mở Google Sheet</Button>}
-            </div>
-        </div>
-    );
-};
-
-/**
- * Bộ phận của máy: máy Kho chỉ nhắc việc Kho và việc chung; máy Quản lý thấy việc mọi bộ phận, được báo việc quá hạn và nhân viên cần
- * hỗ trợ. Đổi bộ phận cần mật khẩu quản lý để nhân viên không tự đổi.
+ * Bộ phận của máy: máy Kho chỉ nhắc việc Kho và việc chung; máy Quản lý thấy việc mọi bộ phận. Đổi bộ phận cần mật khẩu quản lý để nhân viên không tự đổi.
  */
 const DepartmentSection: React.FC = () => {
     const { role, departments, setDepartment } = useNhacViec();
@@ -419,8 +364,7 @@ const DepartmentSection: React.FC = () => {
             <div>
                 <p className="text-[15px] font-bold text-slate-900">Bộ phận của máy này</p>
                 <p className="text-[12px] text-slate-500">
-                    Máy Kho chỉ nhắc việc của Kho và việc chung, không làm phiền bởi việc của bộ phận khác. Máy Quản lý thấy việc mọi bộ phận và được báo khi việc
-                    quá hạn 15 phút chưa xong hay nhân viên bấm Cần hỗ trợ. Đổi bộ phận cần mật khẩu quản lý.
+                    Máy Kho chỉ nhắc việc của Kho và việc chung, không làm phiền bởi việc của bộ phận khác. Máy Quản lý thấy việc mọi bộ phận. Đổi bộ phận cần mật khẩu quản lý.
                 </p>
             </div>
             <div role="group" aria-label="Bộ phận của máy" className="flex flex-wrap gap-1.5">
@@ -515,128 +459,6 @@ const NhacViecAppSection: React.FC = () => {
     );
 };
 
-/**
- * Đồng bộ với Google Sheet: tạo file từ mẫu, bật đồng bộ hai chiều trong file, dán Link kết nối. Đã kết nối thì xem tình trạng,
- * đặt tên của mình, đồng bộ ngay, ngắt kết nối. Việc tạo trên máy tự lên file. Link chia sẻ file thường vẫn dùng được (chỉ đọc).
- */
-const SheetSection: React.FC = () => {
-    const { sheet, bridge, syncing, pendingCount, performer, setPerformer, connectSheet, disconnectSheet, syncSheet } = useNhacViec();
-    const [link, setLink] = useState('');
-    const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [name, setName] = useState(performer);
-    const open = (url?: string) => url && void window.stickerDesktop.reminders.openSheet(url);
-    const connect = async (url = link) => {
-        setBusy(true);
-        const outcome = await connectSheet(url);
-        setBusy(false);
-        setResult(outcome);
-        if (outcome.ok) setLink('');
-    };
-    /** Đỡ phải gõ: lấy Link kết nối (hoặc link Google Sheet) vừa sao chép và kết nối luôn */
-    const pasteAndConnect = async () => {
-        const copied = await window.stickerDesktop.reminders.readSheetLinkFromClipboard();
-        if (!copied) {
-            setResult({ ok: false, message: 'Chưa có Link kết nối trong bộ nhớ tạm. Trong file: menu Nhắc việc → Bật đồng bộ hai chiều → Sao chép Link kết nối.' });
-            return;
-        }
-        setLink(copied);
-        await connect(copied);
-    };
-    const pasteButton = (label: string) => <Button icon="paste" isLoading={busy} onClick={() => void pasteAndConnect()}>{label}</Button>;
-    const status = sheet && (
-        <p data-testid="tinh-trang-sheet" className={`rounded-control px-3 py-2 text-[13px] font-semibold ${sheet.lastOk === false ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
-            {sheet.lastSyncAt === undefined ? 'Chưa đọc lần nào'
-                : sheet.lastOk === false ? `${dateTimeTextOf(sheet.lastSyncAt)}: ${sheet.lastMessage}`
-                    : `${bridge ? 'Đồng bộ' : 'Đọc'} lúc ${dateTimeTextOf(sheet.lastSyncAt)}: ${sheet.taskCount ?? 0} công việc đang giao, ${sheet.checklistCount ?? 0} checklist`}
-            {pendingCount > 0 && <span className="block text-amber-800">Còn {pendingCount} thay đổi chưa gửi lên Google Sheet, app tự gửi khi có mạng.</span>}
-        </p>
-    );
-    return (
-        <section aria-label="Đồng bộ với Google Sheet" className="rounded-card border border-slate-200 bg-white px-4 py-3 space-y-3">
-            <div>
-                <p className="text-[15px] font-bold text-slate-900">Đồng bộ với Google Sheet</p>
-                <p className="text-[12px] text-slate-500">
-                    Việc và checklist trên máy và trên Google Sheet là một: quản lý giao việc trong file hoặc ngay trong app, các máy nhận trong khoảng 1 phút;
-                    việc tạo, sửa, xoá trong app tự ghi lên file; bấm Đã xong ở máy nào thì file ghi người xong và giờ xong.
-                </p>
-            </div>
-            {sheet ? (
-                <div className="space-y-2">
-                    <p className="flex flex-wrap items-center gap-2 text-[13px] text-slate-700">
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${bridge ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}`}>{bridge ? 'Đồng bộ hai chiều' : 'Chỉ nhận việc'}</span>
-                        <span className="font-semibold break-all">{bridge ? sheet.title || 'File nhắc việc' : sheet.url}</span>
-                    </p>
-                    {status}
-                    {bridge && sheet.lastOk !== false && (sheet.scriptVersion ?? 1) < BRIDGE_V2 && <ScriptUpdate sheetUrl={sheet.sheetUrl} />}
-                    {bridge && (
-                        <div className="space-y-1">
-                            <div className="flex gap-2">
-                                <Input value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() !== performer && setPerformer(name.trim())}
-                                    placeholder="Ví dụ: Ngọc - Quầy 1" aria-label="Tên của bạn" />
-                                <Button variant="secondary" disabled={name.trim() === performer} onClick={() => setPerformer(name.trim())}>Lưu tên</Button>
-                            </div>
-                            <p className="text-[11px] text-slate-500">Tên của bạn ghi vào cột Người xong khi bấm Đã xong, và cột Người giao khi bạn tạo việc.</p>
-                        </div>
-                    )}
-                    {sheet.skipped && sheet.skipped.length > 0 && (
-                        <ul className="rounded-control border border-amber-200 bg-amber-50/60 px-3 py-2 text-[12px] text-amber-800 space-y-0.5">
-                            <li className="font-bold">App bỏ qua {sheet.skipped.length} dòng ghi chưa đúng:</li>
-                            {sheet.skipped.slice(0, 8).map(item => <li key={`${item.sheet}-${item.row}`}>{item.sheet ? `Trang ${item.sheet}, d` : 'D'}òng {item.row}: {item.reason}</li>)}
-                        </ul>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                        <Button size="sm" icon="refresh" isLoading={syncing} onClick={() => void syncSheet()}>Đồng bộ ngay</Button>
-                        <Button size="sm" variant="secondary" icon="externalLink" onClick={() => open(bridge ? sheet.sheetUrl : sheet.url)}>Mở Google Sheet</Button>
-                        <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => {
-                            if (pendingCount > 0 && !window.confirm(`Còn ${pendingCount} thay đổi chưa gửi lên Google Sheet sẽ bị bỏ. Vẫn ngắt kết nối?`)) return;
-                            disconnectSheet();
-                        }}>Ngắt kết nối</Button>
-                    </div>
-                    {!bridge && (
-                        <div className="space-y-1.5 rounded-control border border-sky-200 bg-sky-50/70 px-3 py-2">
-                            <p className="text-[12px] text-sky-900">
-                                <strong>Bật đồng bộ hai chiều</strong> để bấm Đã xong ở máy thì file ghi lại, việc tạo trên máy lên file: trong file, menu <strong>Nhắc việc → Bật đồng bộ hai chiều</strong>,
-                                làm theo hướng dẫn, bấm <strong>Sao chép Link kết nối</strong> rồi bấm nút dưới.
-                            </p>
-                            {pasteButton('Dán Link kết nối')}
-                        </div>
-                    )}
-                </div>
-            ) : (
-                <ol className="space-y-3">
-                    <SheetStep n={1} title="Tạo file nhắc việc">
-                        <p className="text-[12px] text-slate-600">Trình duyệt mở trang của Google, đăng nhập rồi bấm <strong>Tạo bản sao</strong>. File mới nằm trong Google Drive của bạn, có sẵn trang Nhắc việc, Checklist, Danh mục người và Hướng dẫn.</p>
-                        <Button size="sm" icon="add" onClick={() => open(TEMPLATE_COPY_URL)}>Tạo file nhắc việc</Button>
-                    </SheetStep>
-                    <SheetStep n={2} title="Bật đồng bộ hai chiều trong file">
-                        <p className="text-[12px] text-slate-600">
-                            Trong file, menu <strong>Nhắc việc → Bật đồng bộ hai chiều</strong>, làm theo khung hướng dẫn bên phải (một lần, khoảng 2 phút): có bước <strong>Triển khai</strong> trong Apps Script, xong dán <strong>URL ứng dụng web</strong> vào khung. Rồi bấm <strong>Sao chép Link kết nối</strong>.
-                            Chưa thấy menu Nhắc việc thì tải lại trang file. Máy khác chỉ cần Link kết nối quản lý gửi qua Zalo.
-                        </p>
-                    </SheetStep>
-                    <SheetStep n={3} title="Dán Link kết nối">
-                        {pasteButton('Dán link đã sao chép')}
-                        <div className="flex gap-2">
-                            <Input value={link} onChange={e => { setLink(e.target.value); setResult(null); }} placeholder="hoặc dán tay: https://script.google.com/macros/s/…/exec?k=…" aria-label="Link kết nối" />
-                            <Button variant="secondary" disabled={!link.trim() || busy} onClick={() => void connect()}>Kết nối</Button>
-                        </div>
-                        <p className="text-[11px] text-slate-500">Link chia sẻ file thường (docs.google.com) vẫn dùng được nhưng chỉ nhận việc, không ghi ngược lên file.</p>
-                    </SheetStep>
-                </ol>
-            )}
-            {result && <p role={result.ok ? 'status' : 'alert'} className={`text-[13px] font-semibold ${result.ok ? 'text-emerald-700' : 'text-rose-600'}`}>{result.message}</p>}
-            {sheet && (
-                <p className="text-[11px] text-slate-500">
-                    {bridge
-                        ? 'Ai có Link kết nối đều đọc và ghi được file qua app: chỉ gửi cho người trong cửa hàng. Xoá việc trong app thì file ghi Huỷ, không mất dòng.'
-                        : 'Link chia sẻ: ai có link đều xem được nội dung file, đừng ghi thông tin nhạy cảm. Ghi Huỷ ở cột Trạng thái để rút việc.'}
-                </p>
-            )}
-        </section>
-    );
-};
-
 const IS_MAC = typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac');
 /** Hệ điều hành có mở app lúc bật máy thật không, và cách sửa */
 const LOGIN_STATUS: Record<NonNullable<BackgroundSettings['loginStatus']> | 'none', { ok: boolean; text: string; fix?: string } | null> = {
@@ -663,7 +485,6 @@ const SettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <Modal isOpen={true} onClose={onClose} title="Cài đặt nhắc việc" maxWidth="lg" zIndex="z-[200]">
             <div className="space-y-4">
                 <DepartmentSection />
-                <SheetSection />
                 <NhacViecAppSection />
                 <ul className="divide-y divide-slate-100 rounded-card border border-slate-200 bg-white">
                     <li className="flex items-center justify-between gap-3 px-4 py-3">
@@ -729,8 +550,8 @@ const SettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 /** Chức năng Nhắc việc: Hôm nay, Nhắc việc, Checklist, Thống kê. */
 export default function NhacViecView({ active }: { active: boolean }): React.JSX.Element {
     const { loaded, runs, reminders, role, openRequest, clearOpenRequest } = useNhacViec();
-    /** Mở từ cửa sổ nhắc: Đã xong cần kèm ghi chú, ảnh; Cần hỗ trợ */
-    const [occDialog, setOccDialog] = useState<{ mode: 'done' | 'help'; id: string; occ: number } | null>(null);
+    /** Mở từ cửa sổ nhắc: Đã xong cần kèm ghi chú, ảnh */
+    const [occDialog, setOccDialog] = useState<{ id: string; occ: number } | null>(null);
     const [tab, setTab] = useState<Tab>('today');
     const [editing, setEditing] = useState<Reminder | null | 'new'>(null);
     const [editingTemplate, setEditingTemplate] = useState<ChecklistTemplate | null | 'new'>(null);
@@ -745,9 +566,9 @@ export default function NhacViecView({ active }: { active: boolean }): React.JSX
         if (!openRequest || !loaded) return;
         if (openRequest.kind === 'run') {
             setRunId(openRequest.id);
-        } else if (openRequest.kind === 'done' || openRequest.kind === 'help') {
+        } else if (openRequest.kind === 'done') {
             setRunId(null);
-            setOccDialog({ mode: openRequest.kind, id: openRequest.id, occ: openRequest.occ });
+            setOccDialog({ id: openRequest.id, occ: openRequest.occ });
         } else if (openRequest.kind === 'reminder') {
             setRunId(null);
             setTab('reminders');
@@ -810,7 +631,7 @@ export default function NhacViecView({ active }: { active: boolean }): React.JSX
             {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
             {occDialog && (() => {
                 const target = reminders.find(item => item.id === occDialog.id);
-                return target ? <OccDialog mode={occDialog.mode} reminder={target} occ={occDialog.occ} onClose={() => setOccDialog(null)} /> : null;
+                return target ? <OccDialog reminder={target} occ={occDialog.occ} onClose={() => setOccDialog(null)} /> : null;
             })()}
         </div>
     );

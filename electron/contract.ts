@@ -121,37 +121,20 @@ export interface ReminderPopupData {
   speech: string;
   /** Có checklist để mở */
   hasChecklist?: boolean;
-  /** Nhắc bị lỡ (kind = missed) hoặc việc mới từ Google Sheet (kind = new) */
+  /** Danh sách việc kèm theo, ví dụ các nhắc bị lỡ (kind = missed) */
   missed?: { title: string; at: number; note?: string }[];
-  /** Việc giao từ Google Sheet */
+  /** Người xử lý, người giao */
   assignee?: string;
   assigner?: string;
   /** Bộ phận nhận việc */
   department?: string;
   /** Bấm Đã xong phải kèm ghi chú, ảnh (mở app để ghi) */
   proof?: 'note' | 'photo' | 'both';
-  /** Hiện nút Đã nhận (việc nhắc, việc mới) */
-  canAck?: boolean;
-  /** Hiện nút Cần hỗ trợ */
-  canHelp?: boolean;
 }
-
-/** Kết quả tải file Google Sheet: cả file dạng .xlsx (base64) để đọc được mọi trang */
-export type SheetFetchResult =
-  | { ok: true; base64: string }
-  | { ok: false; reason: 'invalid-url' | 'not-shared' | 'not-found' | 'offline' | 'error'; message?: string };
-
-/** Gọi cầu nối Google Sheet (đồng bộ hai chiều): đọc dữ liệu (kèm dấu phiên bản lần trước) hoặc gửi thay đổi */
-export type BridgeRequest = { method: 'GET'; since?: string } | { method: 'POST'; body: unknown };
-
-export type BridgeResponse =
-  | { ok: true; data: unknown }
-  | { ok: false; reason: 'invalid-url' | 'not-public' | 'not-found' | 'offline' | 'error'; message?: string };
 
 export interface ReminderAction {
   key: string;
-  /** ack: Đã nhận; help: Cần hỗ trợ (mở app để ghi lý do) */
-  action: 'done' | 'snooze' | 'open' | 'dismiss' | 'ack' | 'help';
+  action: 'done' | 'snooze' | 'open' | 'dismiss';
   minutes?: number;
 }
 
@@ -219,14 +202,6 @@ export interface DesktopApi {
     setBackground(settings: BackgroundChange): Promise<BackgroundSettings>;
     /** Mở trang cài đặt của hệ điều hành nơi cho phép app mở cùng máy */
     openLoginSettings(): Promise<void>;
-    /** Tải file Google Sheet (đã chia sẻ cho người có link) dạng .xlsx */
-    fetchSheet(url: string): Promise<SheetFetchResult>;
-    /** Gọi cầu nối của file (Link kết nối) để đọc hoặc ghi việc */
-    bridge(link: string, request: BridgeRequest): Promise<BridgeResponse>;
-    /** Link Google Sheet hoặc Link kết nối đang có trong clipboard (rỗng nếu clipboard là nội dung khác) */
-    readSheetLinkFromClipboard(): Promise<string>;
-    /** Mở link Google Sheet trong trình duyệt của máy */
-    openSheet(url: string): Promise<void>;
     /** App Nhắc việc: đổi mã ghép nối lấy mã thiết bị (data: { token, storeCode }) */
     nhacViecPair(code: string, deviceName: string): Promise<NhacViecCallResult>;
     /** App Nhắc việc: lấy việc đang giao cho kho của máy (data: { tasks, now }) */

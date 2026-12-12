@@ -32,44 +32,27 @@ const whoWhen = (event: OccEvent, now: number): string => {
     return `${event.by} ${sameDay ? timeOfDay(event.at) : dateTimeText(event.at)}`;
 };
 
-/** Link ảnh trong Google Drive (máy khác gửi) mở bằng trình duyệt */
-const PhotoLinks: React.FC<{ event: OccEvent }> = ({ event }) => (
-    <>
-        {event.photos?.length ? ` · ${event.photos.length} ảnh` : ''}
-        {event.links?.map((link, index) => (
-            <button key={link} type="button" onClick={() => void window.stickerDesktop.reminders.openSheet(link)} className="ml-1.5 font-bold text-sky-700 underline underline-offset-2">
-                Ảnh {index + 1}
-            </button>
-        ))}
-    </>
-);
+/** Số ảnh kèm theo */
+const PhotoLinks: React.FC<{ event: OccEvent }> = ({ event }) => <>{event.photos?.length ? ` · ${event.photos.length} ảnh` : ''}</>;
 
 /**
- * Một nhắc việc trong danh sách: mức độ, bộ phận, hạn, còn bao lâu, lặp lại, âm thanh, ai đã nhận, cần hỗ trợ, ai xong; nút Đã nhận,
- * Xong (kèm ghi chú, ảnh), Cần hỗ trợ, Nhân bản, Sửa và Xoá.
+ * Một nhắc việc trong danh sách: mức độ, bộ phận, hạn, còn bao lâu, lặp lại, âm thanh, ai xong; nút Xong (kèm ghi chú, ảnh),
+ * Nhân bản, Sửa và Xoá.
  */
 export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (reminder: Reminder) => void; onCopy: (reminder: Reminder) => void; highlight?: boolean }> = ({ view, now, onEdit, onCopy, highlight }) => {
-    const { completeReminder, ackReminder, saveReminder, deleteReminder, sheet, bridge, bridgeV2, role } = useNhacViec();
+    const { completeReminder, saveReminder, deleteReminder } = useNhacViec();
     const [deleteAsk, setDeleteAsk] = useState(false);
-    const [dialog, setDialog] = useState<'done' | 'help' | null>(null);
-    const fromSheet = view.reminder.source?.kind === 'sheet';
-    // Chỉ đọc file (link chia sẻ): sửa trong Google Sheet. Đồng bộ hai chiều: sửa ngay trong app.
-    const editInSheet = fromSheet && !bridge;
+    const [dialog, setDialog] = useState(false);
     // Việc từ app Nhắc việc do quản lý giao: không sửa, không xoá trên máy (muốn đổi thì sửa trong app Nhắc việc)
     const fromApp = view.reminder.source?.kind === 'nhacviec';
-    const fileUrl = sheet?.mode === 'bridge' ? sheet.sheetUrl : sheet?.url;
     const { reminder, state, occ, next } = view;
     const style = STATE_STYLE[state];
     const key = occ === null ? '' : String(occ);
     const open = occ !== null && state !== 'done' && state !== 'stopped';
-    const acked = key ? reminder.acks?.[key] : undefined;
-    const help = key ? reminder.helps?.[key] : undefined;
     const doneInfo = key ? reminder.doneInfo?.[key] : undefined;
-    // Đã nhận: việc của máy này (bộ phận, việc chung, giao cho mình); máy quản lý xem việc bộ phận khác thì chỉ xem ai đã nhận
-    const canAck = bridgeV2 && open && !acked && ringsHere(reminder, role) && !(isManagerDept(role.department) && reminder.department && !sameName(reminder.department, role.department));
     const finish = () => {
         if (occ === null) return;
-        if (reminder.proof) setDialog('done');
+        if (reminder.proof) setDialog(true);
         else completeReminder(reminder.id, occ);
     };
     return (
@@ -80,7 +63,6 @@ export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (r
                     <span className="text-[15px] font-bold text-slate-900 break-words">{reminder.title}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${style.className}`}>{style.label}</span>
                     {reminder.department && <span data-testid="bo-phan-viec" className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700 ring-1 ring-violet-200">{reminder.department}</span>}
-                    {fromSheet && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">Google Sheet · {reminder.source!.taskId || 'đang gửi'}</span>}
                     {fromApp && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 ring-1 ring-indigo-200">App Nhắc việc · quản lý giao</span>}
                     {reminder.priority !== 'normal' && (
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${reminder.priority === 'urgent' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'}`}>
@@ -103,17 +85,7 @@ export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (r
                     {reminder.repeat !== 'none' && <span className="inline-flex items-center gap-1"><AppIcon name="refresh" size="xs" />{repeatText(reminder)}{next && state !== 'done' ? ` · lần sau ${dateTimeText(next)}` : ''}</span>}
                     <span className="inline-flex items-center gap-1"><AppIcon name="notification" size="xs" />{soundLabel(reminder)}</span>
                     {reminder.proof && <span className="inline-flex items-center gap-1 font-semibold text-violet-700"><AppIcon name="takePhoto" size="xs" />Khi xong cần {PROOF_TEXT[reminder.proof].toLowerCase()}</span>}
-                    {bridgeV2 && open && (
-                        <span data-testid="da-nhan" className={`inline-flex items-center gap-1 font-semibold ${acked ? 'text-emerald-700' : 'text-slate-400'}`}>
-                            <AppIcon name="userCheck" size="xs" />{acked ? `Đã nhận: ${whoWhen(acked, now)}` : 'Chưa ai nhận'}
-                        </span>
-                    )}
                 </p>
-                {help && open && (
-                    <p data-testid="can-ho-tro" className="mt-1.5 rounded-control bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-900 ring-1 ring-amber-200">
-                        <strong>Cần hỗ trợ</strong> · {whoWhen(help, now)}{help.note ? `: ${help.note}` : ''}<PhotoLinks event={help} />
-                    </p>
-                )}
                 {doneInfo && state === 'done' && (
                     <p data-testid="nguoi-xong" className="mt-1 text-[12px] text-emerald-800">
                         Xong: {whoWhen(doneInfo, now)}{doneInfo.note ? ` · ${doneInfo.note}` : ''}<PhotoLinks event={doneInfo} />
@@ -121,12 +93,6 @@ export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (r
                 )}
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-                {canAck && occ !== null && (
-                    <Button size="sm" variant="secondary" icon="userCheck" onClick={() => { ackReminder(reminder.id, occ); toast.success('Đã nhận việc'); }}
-                        aria-label={`Đã nhận ${reminder.title}`} title="Báo đã nhận việc: file ghi người nhận và giờ nhận" className="!text-emerald-700">
-                        Đã nhận
-                    </Button>
-                )}
                 {open && (
                     <Button size="sm" icon="check" onClick={finish} title={reminder.proof ? `Xong: cần kèm ${PROOF_TEXT[reminder.proof].toLowerCase()}` : 'Đã xong việc này'}
                         className="!bg-emerald-600 hover:!bg-emerald-700 !text-white border-transparent">
@@ -134,24 +100,15 @@ export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (r
                     </Button>
                 )}
                 {open && !reminder.proof && (
-                    <Button size="sm" variant="secondary" icon="takePhoto" aria-label={`Xong kèm ghi chú, ảnh: ${reminder.title}`} title="Xong kèm ghi chú, ảnh" onClick={() => setDialog('done')} />
-                )}
-                {open && bridgeV2 && (
-                    <Button size="sm" variant="secondary" icon="help" aria-label={`Cần hỗ trợ: ${reminder.title}`} title="Cần hỗ trợ: báo quản lý việc đang vướng"
-                        className="!text-amber-700" onClick={() => setDialog('help')} />
+                    <Button size="sm" variant="secondary" icon="takePhoto" aria-label={`Xong kèm ghi chú, ảnh: ${reminder.title}`} title="Xong kèm ghi chú, ảnh" onClick={() => setDialog(true)} />
                 )}
                 {state === 'stopped' && (
                     <Button size="sm" variant="secondary" onClick={() => saveReminder({ ...reminder, stopped: false, armedAt: Date.now(), updatedAt: Date.now() })}>Bật lại</Button>
                 )}
                 <Button size="sm" variant="secondary" icon="copy" aria-label={`Nhân bản ${reminder.title}`} title="Nhân bản: tạo việc mới giống việc này" onClick={() => onCopy(reminder)} />
-                {fromApp ? null : editInSheet ? (
-                    // Việc giao từ Google Sheet (chỉ đọc): sửa trong file, app tự cập nhật ở lần đồng bộ sau
-                    <Button size="sm" variant="secondary" icon="externalLink" aria-label={`Mở Google Sheet của ${reminder.title}`} title="Sửa việc này trong Google Sheet"
-                        onClick={() => fileUrl && void window.stickerDesktop.reminders.openSheet(fileUrl)} />
-                ) : (
+                {fromApp ? null : (
                     <>
                         <Button size="sm" variant="secondary" icon="edit" aria-label={`Sửa ${reminder.title}`} onClick={() => onEdit(reminder)} />
-                        {/* Việc từ Google Sheet chỉ đọc thì không có nút xoá: xoá trong app thì lần đồng bộ sau việc lại về */}
                         <Button size="sm" variant="secondary" icon="delete" aria-label={`Xoá ${reminder.title}`} title="Xoá nhắc việc này"
                             className="text-slate-500 hover:!text-rose-600 hover:!border-rose-300" onClick={() => setDeleteAsk(true)} />
                     </>
@@ -170,9 +127,9 @@ export const ReminderRow: React.FC<{ view: ReminderView; now: number; onEdit: (r
                 zIndex="z-[200]"
                 confirmText="Xoá"
                 cancelText="Không xoá"
-                message={`Việc "${reminder.title}"${reminder.repeat !== 'none' ? ' cùng mọi lần lặp lại sau' : ''} sẽ bị xoá, không lấy lại được.${fromSheet ? ' Trong Google Sheet, việc này được ghi Huỷ.' : ''}`}
+                message={`Việc "${reminder.title}"${reminder.repeat !== 'none' ? ' cùng mọi lần lặp lại sau' : ''} sẽ bị xoá, không lấy lại được.`}
             />
-            {dialog && occ !== null && <OccDialog mode={dialog} reminder={reminder} occ={occ} onClose={() => setDialog(null)} />}
+            {dialog && occ !== null && <OccDialog reminder={reminder} occ={occ} onClose={() => setDialog(false)} />}
         </li>
     );
 };

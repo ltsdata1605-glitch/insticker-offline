@@ -1,5 +1,5 @@
 /**
- * Việc giao từ app Nhắc việc (quản lý giao qua máy chủ, không qua Google Sheet): kiểu dữ liệu và cách ghép vào danh sách nhắc.
+ * Việc giao từ app Nhắc việc (quản lý giao qua máy chủ): kiểu dữ liệu và cách ghép vào danh sách nhắc.
  * Thuần dữ liệu, không đụng giao diện hay mạng, để kiểm thử được.
  */
 import { MINUTE, type Priority, type Reminder } from './nhacViecModel';
@@ -37,7 +37,7 @@ export interface NhacViecLink {
 
 const PRIORITY: Record<NhacVieccTask['priority'], Priority> = { normal: 'normal', important: 'important', urgent: 'urgent' };
 
-/** Việc từ app Nhắc việc có mã `nv-<mã việc>` và nguồn riêng, để không lẫn với việc từ Google Sheet */
+/** Việc từ app Nhắc việc có mã `nv-<mã việc>` và nguồn riêng, để không lẫn với việc tự tạo trên máy */
 export const nhacViecIdOf = (taskId: string): string => `nv-${taskId}`;
 
 const sameSchedule = (a: Reminder, deadline: number) => a.deadline === deadline;

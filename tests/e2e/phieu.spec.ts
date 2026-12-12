@@ -236,3 +236,40 @@ test('Chọn phông giao diện: áp dụng ngay, bản in nhận theo, còn sau
   await expect(win.getByTitle('Font hiện tại: Oswald')).toBeVisible();
   await s.close();
 });
+
+test('Chân phiếu bên phải: chọn đánh chữ thì phủ đen che logo và in chữ, chọn lại logo thì bỏ lớp đen', async () => {
+  const s = await openApp();
+  const { win } = s;
+  await chooseMode(win, 'Phiếu');
+  await win.locator('input[type="number"]:visible').nth(1).fill('8');
+  await win.waitForTimeout(600);
+  await expect(win.locator('#print-section .input-footer-right')).toHaveCount(0);
+
+  await win.getByRole('button', { name: 'Chữ', exact: true }).click();
+  const right = win.locator('#print-section .input-footer-right').first();
+  await expect(right).toBeVisible();
+  await right.click();
+  await win.keyboard.press('ControlOrMeta+a');
+  await win.keyboard.type('ĐMX QUẬN 5');
+  await win.locator('#print-section .input-footer-left').first().click();
+  await win.waitForTimeout(1200);
+  await win.locator('#print-section .draw-page').first().screenshot({ path: 'tests/output/phieu-chan-phai-chu.png' });
+
+  await win.getByRole('button', { name: /Bấm để in/ }).first().click();
+  await printSummary(win);
+  const printed = await evalInPrintDoc<{ texts: string[]; bg: string }>(s, `({
+    texts: [...document.querySelectorAll('.input-footer-right')].map((e) => e.textContent),
+    bg: getComputedStyle(document.querySelector('.input-footer-right')).backgroundColor,
+  })`);
+  expect(printed.texts).toEqual(Array(8).fill('ĐMX QUẬN 5'));
+  expect(printed.bg).toBe('rgb(0, 0, 0)');
+  await closePreview(win);
+
+  await win.getByRole('button', { name: 'Logo', exact: true }).click();
+  await expect(win.locator('#print-section .input-footer-right')).toHaveCount(0);
+  await win.getByRole('button', { name: /Bấm để in/ }).first().click();
+  await printSummary(win);
+  expect(await evalInPrintDoc<number>(s, `document.querySelectorAll('.input-footer-right').length`)).toBe(0);
+  await closePreview(win);
+  await s.close();
+});

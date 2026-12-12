@@ -45,6 +45,7 @@ const FIELD_BY_CLASS: Record<string, StickerFieldName> = {
   'input-content-bottom-right-sub': 'drawContentBottomRightSub',
   'input-code-left': 'drawCode',
   'input-footer-left': 'drawFooter',
+  'input-footer-right': 'drawFooter',
 };
 
 export const detectFieldName = (el: Element | null): StickerFieldName | undefined => {

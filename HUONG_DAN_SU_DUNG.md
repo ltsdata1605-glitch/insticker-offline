@@ -220,28 +220,24 @@ Bấm **Tạo nhắc việc**, điền:
 
 **Nhân bản:** việc nào hay lặp lại mà khác chút ít (khác giờ, khác người, khác nội dung), bấm nút **Nhân bản** (hai tờ giấy chồng nhau) trên dòng việc đó. Form mở ra điền sẵn mọi ô; việc đã qua hạn thì hạn tự dời sang cùng giờ hôm nay hoặc ngày mai. Sửa chỗ cần đổi rồi bấm **Tạo nhắc việc**. Việc gốc giữ nguyên.
 
-**Xoá:** bấm nút **thùng rác** cuối dòng việc, app hỏi lại rồi mới xoá (việc lặp lại thì xoá luôn các lần sau). Việc đã đồng bộ với Google Sheet thì trong file ghi Huỷ. Việc nhận từ file Google Sheet chỉ đọc không có nút xoá: xoá hoặc huỷ trong file.
+**Xoá:** bấm nút **thùng rác** cuối dòng việc, app hỏi lại rồi mới xoá (việc lặp lại thì xoá luôn các lần sau).
 
 ### Bộ phận của máy
 
-Trong **Cài đặt** của Nhắc việc, mục **Bộ phận của máy này** chọn **Mọi việc** (như trước), **Kho**, **Thu ngân** hay **Quản lý** (file Google Sheet ghi bộ phận khác thì cũng chọn được). Đổi bộ phận cần **mật khẩu quản lý**, nhân viên không tự đổi được. Máy đã chọn bộ phận có nhãn **Máy: Kho** cạnh nút Cài đặt.
+Trong **Cài đặt** của Nhắc việc, mục **Bộ phận của máy này** chọn **Mọi việc** (như trước), **Kho**, **Thu ngân** hay **Quản lý**. Đổi bộ phận cần **mật khẩu quản lý**, nhân viên không tự đổi được. Máy đã chọn bộ phận có nhãn **Máy: Kho** cạnh nút Cài đặt.
 
 - **Máy Kho** (hay Thu ngân) chỉ nhắc và chỉ hiện việc của bộ phận mình, việc chung và việc giao đích danh cho tên đặt ở máy. Việc của bộ phận khác không làm phiền. Checklist cũng vậy.
-- **Máy Quản lý** thấy việc mọi bộ phận, lọc theo bộ phận ở tab Nhắc việc; chỉ kêu chuông việc của Quản lý và việc chung. Máy quản lý (và người giao việc) được **báo** khi việc của bộ phận khác **quá hạn 15 phút chưa xong** (kèm ai đã nhận, ai chưa) và khi nhân viên bấm **Cần hỗ trợ** (kèm lý do).
+- **Máy Quản lý** thấy việc mọi bộ phận, lọc theo bộ phận ở tab Nhắc việc; chỉ kêu chuông việc của Quản lý và việc chung.
 
-### Đã nhận, Xong kèm ảnh, Cần hỗ trợ
+### Xong kèm ghi chú, ảnh
 
-Có khi đồng bộ hai chiều với Google Sheet (script trong file là bản mới, xem mục Đồng bộ với Google Sheet):
-
-- **Đã nhận:** nút trên dòng việc, trên bảng nhắc và trên bảng "Có N công việc mới". File ghi người nhận và giờ nhận; dòng việc ghi **Đã nhận: Ngọc 14:05** hoặc **Chưa ai nhận**, để quản lý biết ai đã xem việc.
-- **Xong kèm ghi chú, ảnh:** nút máy ảnh cạnh nút Xong mở khung ghi chú, **Chụp ảnh** hoặc **Chọn ảnh** (tối đa 5 ảnh). Việc có **Khi xong cần** thì bấm Xong là mở khung này luôn. File ghi người xong, ghi chú và link ảnh vào trang Nhật ký; ảnh lưu trong thư mục "Ảnh nhắc việc" cạnh file trong Google Drive của quản lý.
-- **Cần hỗ trợ:** nút dấu hỏi trên dòng việc hoặc trên bảng nhắc, ghi lý do (kèm ảnh nếu cần) rồi bấm **Gửi quản lý**. Dòng việc hiện khung vàng **Cần hỗ trợ** ở mọi máy; máy quản lý bật bảng báo; file ghi ô Cần hỗ trợ và một dòng Nhật ký. Bấm Xong thì ô Cần hỗ trợ trong file tự xoá.
+Nút máy ảnh cạnh nút Xong mở khung ghi chú, **Chụp ảnh** hoặc **Chọn ảnh** (tối đa 5 ảnh). Việc có **Khi xong cần** thì bấm Xong là mở khung này luôn. Ghi chú và ảnh lưu trên máy này.
 
 ### Khi đến giờ
 
 - **Bảng nhắc** bật lên ở góc phải màn hình, luôn nằm trên mọi ứng dụng, kèm chuông kêu lặp lại đến khi bấm (tối đa 5 phút, sau đó tắt tiếng nhưng bảng vẫn còn).
 - **Nhiều nhắc cùng lúc** (hoặc nhắc mới đến khi bảng đang mở) nằm chung **một bảng**, mỗi việc một thẻ có nút riêng; việc khẩn nằm trên, nhắc vừa đến có nhãn **Mới**. Chỉ một tiếng chuông: của nhắc vừa đến. Bấm hết các thẻ thì bảng đóng; bấm × là đóng cả bảng.
-- **Đã xong:** thôi nhắc lần này (việc cần kèm ghi chú, ảnh thì mở app để ghi). **5′, 10′, 30′:** hoãn, nhắc lại sau số phút đó. **Đã nhận**, **Cần hỗ trợ:** như trên dòng việc. **Mở trong app:** mở danh sách hoặc checklist liên kết.
+- **Đã xong:** thôi nhắc lần này (việc cần kèm ghi chú, ảnh thì mở app để ghi). **5′, 10′, 30′:** hoãn, nhắc lại sau số phút đó. **Mở trong app:** mở danh sách hoặc checklist liên kết.
 - Lúc chuông kêu, loa của máy được **bật tiếng và mở to hết**; bảng đóng hoặc bấm **Tắt tiếng** thì trả lại mức cũ (nếu bạn chưa tự chỉnh trong lúc đó).
 - App tắt hoặc máy ngủ lúc đến giờ: lần mở sau, bảng nhắc báo gộp các nhắc việc bị lỡ.
 
@@ -256,48 +252,6 @@ Có khi đồng bộ hai chiều với Google Sheet (script trong file là bản
 - Chọn giọng đọc tiếng Việt (máy có nhiều giọng thì chọn được), bấm **Nghe thử giọng** và thử chuông.
 - Máy chưa có giọng tiếng Việt: Windows vào Settings > Time & language > Speech > Add voices, chọn Tiếng Việt; Mac vào Cài đặt hệ thống > Trợ năng > Nội dung được đọc > Giọng hệ thống > Quản lý giọng, chọn Tiếng Việt (Linh).
 
-### Đồng bộ với Google Sheet
-
-Việc và checklist trên máy và trên một file Google Sheet là một: quản lý giao việc trong file hoặc ngay trong app, các máy nhận trong khoảng 1 phút; bấm **Đã xong** ở máy nào thì file ghi người xong và giờ xong.
-
-**Quản lý làm một lần cho mỗi file:**
-
-1. Trong **Cài đặt** của Nhắc việc, bấm **Tạo file nhắc việc**. Trình duyệt mở trang của Google, đăng nhập rồi bấm **Tạo bản sao**: file mới nằm trong Google Drive của quản lý.
-2. Trong file, menu **Nhắc việc → Bật đồng bộ hai chiều** (chưa thấy menu thì tải lại trang). Khung bên phải hướng dẫn từng bước (khoảng 2 phút): Tiện ích mở rộng → Apps Script → **Triển khai → Tùy chọn triển khai mới → Ứng dụng web**, *Thực thi bằng: Tôi*, *Người có quyền truy cập: Bất kỳ ai*, bấm Triển khai, cho phép quyền, sao chép **URL ứng dụng web** dán vào khung rồi bấm Lưu. Bước triển khai trong Apps Script là bắt buộc, mỗi file làm một lần; khung chưa có ô dán URL thì chưa xong bước này. Đã triển khai rồi thì không triển khai thêm: Apps Script → **Triển khai → Quản lý bản triển khai**, bấm **Sao chép** ở dòng URL.
-3. Bấm **Sao chép Link kết nối**, gửi qua Zalo cho từng máy.
-
-**Ở mỗi máy:** sao chép Link kết nối, vào **Nhắc việc → Cài đặt**, bấm **Dán link đã sao chép**. Ghi **Tên của bạn** (ví dụ "Ngọc - Quầy 1"): tên này ghi vào cột Người xong và Người giao. Việc đã tạo trên máy từ trước khi kết nối tự lên file (trừ việc một lần đã xong và việc lặp đã dừng).
-
-Sau khi kết nối:
-
-- **Tạo việc trong app** (kể cả nhân bản) thì tự lên file, mọi máy cùng thấy; chọn **Người xử lý** từ danh sách trong file. Việc trên file có nhãn **Google Sheet · CV…** và sửa, nhân bản, xoá được ngay trong app; xoá thì file ghi **Huỷ**, dòng vẫn còn.
-- **Bấm Đã xong:** file ghi **Người xong**, **Xong lúc**; việc một lần chuyển **Xong**. Mỗi lần xong ghi một dòng ở trang **Nhật ký**, nên việc lặp lại mỗi ngày bấm xong ở máy này thì máy khác cũng thôi nhắc lần đó.
-- **Đã nhận, Cần hỗ trợ:** file ghi ô **Đã nhận**, **Cần hỗ trợ** của việc và một dòng ở **Nhật ký** (cột Loại: Xong, Đã nhận, Cần hỗ trợ; kèm Ghi chú, link Ảnh, Bộ phận).
-- **Checklist tạo hay sửa trong app** cũng lên trang **Checklist** của file (đổi tên thì ghi đè đúng các dòng cũ, xoá thì ghi Ngưng); checklist từ file sửa được ngay trong app. Không đặt hai checklist trùng tên.
-- **Hoàn tất checklist:** trang **Báo cáo checklist** có một dòng gồm người làm, kết quả, số việc có vấn đề, ghi chú và chi tiết từng việc.
-- App hỏi file mỗi phút (chỉ tải khi file có thay đổi), lúc mở app và khi máy thức dậy; bấm **Đồng bộ ngay** để đồng bộ liền. Có việc mới thì bật cửa sổ "Có N công việc mới" kèm chuông.
-- **Mất mạng** vẫn dùng bình thường: Cài đặt ghi "Còn N thay đổi chưa gửi", có mạng app tự gửi.
-- Âm thanh tự ghi hoặc file âm thanh chỉ phát ở máy tạo việc, máy khác dùng Chuông reo.
-
-**Cập nhật script trong file** (file tạo trước bản 1.7.5): Cài đặt báo **Script trong file Google Sheet là bản cũ**. Quản lý làm một lần, khoảng 3 phút: bấm **Sao chép script mới** trong Cài đặt; mở file → **Tiện ích mở rộng → Apps Script**, xoá hết nội dung Mã.gs, dán, bấm Lưu; tải lại trang file, menu **Nhắc việc → Cập nhật file cho app mới**, cho phép quyền (để lưu ảnh vào Drive); trong Apps Script **Triển khai → Quản lý bản triển khai** → bút chì → Phiên bản mới → Triển khai. Link kết nối giữ nguyên, các máy không phải dán lại. File có thêm cột Bộ phận, Khi xong cần, Đã nhận, Cần hỗ trợ và trang **Tổng quan**.
-
-**Trong file**, hầu hết các cột chọn từ danh sách, không phải gõ:
-
-- **Danh mục:** ghi tên nhân viên và người giao một lần, các trang khác (và ô Người xử lý trong app) chọn từ danh sách này.
-- **Nhắc việc:** mỗi dòng một việc, mã việc điền sẵn. Ghi Tiêu đề, bấm đúp ô Ngày hạn để chọn trên lịch, chọn Giờ hạn (trống là 17:00). Người xử lý, Mức độ, Nhắc trước, Lặp lại, Âm thanh, Checklist, Trạng thái, Người giao, **Bộ phận**, **Khi xong cần** đều chọn từ danh sách; để trống thì app dùng mặc định. Việc Khẩn tô đỏ, việc quá hạn tô đỏ ở ngày hạn, việc Xong tô xanh, việc Huỷ gạch ngang. Script mới tô đỏ cả dòng việc một lần đã quá hạn, tô vàng dòng đang cần hỗ trợ.
-- **Checklist:** các dòng cùng Tên checklist là một checklist, mỗi dòng một việc. Tick Bắt buộc, Cần ảnh, Cần ghi chú. Lịch làm, giờ bắt đầu, giờ hạn, người làm, trạng thái, bộ phận chọn ở dòng đầu của checklist.
-- **Tổng quan** (script mới): quản lý xem trên điện thoại, không cần app. Theo từng người hôm nay và 30 ngày qua (đã nhận, đã xong, xong trễ, cần hỗ trợ), các lần cần hỗ trợ 7 ngày qua kèm lý do và ảnh, việc một lần đang quá hạn. Tự tính lại khi mở file.
-- Menu **Nhắc việc**: **Giao việc nhanh** (khung nhập bên phải, chọn bộ phận, người, ngày, giờ, mức độ, khi xong cần gì; giao xong khung giữ nguyên để giao tiếp việc khác), **Nhân bản dòng đang chọn**, **Đánh dấu xong dòng đang chọn**, **Cập nhật file cho app mới**.
-- Chọn **Huỷ** ở Trạng thái để rút việc, **Xong** để đánh dấu xong; checklist chọn **Ngưng** để rút.
-
-Lưu ý:
-
-- Ai có Link kết nối đều đọc và ghi được file qua app: chỉ gửi cho người trong cửa hàng. Lỡ gửi nhầm: menu Nhắc việc → Bật đồng bộ hai chiều → **Đổi mã kết nối**, rồi gửi link mới cho các máy. File không cần chia sẻ công khai nữa.
-- Máy dán link mà báo **Không tìm thấy cầu nối**: URL ứng dụng web lưu trong file không đúng bản đã triển khai. Trong file: menu Nhắc việc → Bật đồng bộ hai chiều → **Dán lại URL ứng dụng web** (lấy ở Apps Script → Triển khai → Quản lý bản triển khai), rồi gửi lại Link kết nối mới cho các máy.
-- Dòng ghi sai (thiếu hạn, sai dạng ngày, trùng mã) được liệt kê trong Cài đặt để sửa.
-- Link chia sẻ file thường (docs.google.com, file để "Bất kỳ ai có đường liên kết") vẫn kết nối được nhưng **chỉ nhận việc**: bấm Đã xong trong app không ghi ngược lên file. Muốn hai chiều thì bật đồng bộ trong file rồi bấm **Dán Link kết nối** trong Cài đặt.
-- **Ngắt kết nối** bỏ các việc và checklist nhận từ file, những gì chỉ có trên máy giữ nguyên.
-
 ### Checklist
 
 1. **Tạo mẫu** một lần ở tab **Checklist**, ví dụ "Mở ca sáng" gồm 10 việc. Mỗi việc có hướng dẫn, và đánh dấu được **Bắt buộc**, **Cần ảnh**, **Cần ghi chú**. Bật **Làm theo lịch** để chọn ngày, giờ bắt đầu và hạn: app nhắc lúc bắt đầu, 15 phút trước hạn và lúc hạn nếu chưa hoàn tất. Cần mẫu gần giống (ví dụ Mở ca chiều): bấm **Nhân bản** trên mẫu có sẵn, đổi tên và sửa vài việc.
@@ -306,10 +260,10 @@ Lưu ý:
 4. **Hoàn tất checklist.** Còn việc bắt buộc chưa làm, hoặc thiếu ảnh, ghi chú, thì app hỏi lại; hãy ghi lý do vào **Ghi chú chung**.
 5. **Báo cáo:** **Sao chép để gửi** (dán Zalo), **Xuất ảnh**, **Xuất Excel**. Báo cáo ghi nổi bật **Người làm**, có từng việc, trạng thái, giờ, ghi chú, ảnh và đúng hạn hay trễ.
 6. Làm xong trong ngày, dòng mẫu có dấu xanh **Đã xong hôm nay** (giờ xong, số việc) và nút **Xem**: bấm vào là mở lại lượt đã làm, không làm lại từ đầu. Cần làm thêm một lượt nữa trong ngày thì mở lượt đã xong, bấm **Làm lượt mới**. Dòng mẫu cũng ghi **Đang làm**, **Đến giờ làm** hoặc **Quá hạn, chưa làm** theo lịch.
-7. **Sửa mẫu ngay khi đang làm:** trong màn làm checklist, bấm **Sửa mẫu** (cạnh ô Người làm) để sửa tên, việc, lịch, bộ phận. Lượt hôm nay đang làm nhận ngay thay đổi: việc mới thêm là chưa làm, việc đã đánh giữ nguyên kết quả, ghi chú và ảnh. Lượt đã hoàn tất giữ nguyên như đã báo cáo. Checklist lấy từ Google Sheet chỉ đọc (hay script trong file bản cũ) thì nút này mở file để sửa.
+7. **Sửa mẫu ngay khi đang làm:** trong màn làm checklist, bấm **Sửa mẫu** (cạnh ô Người làm) để sửa tên, việc, lịch, bộ phận. Lượt hôm nay đang làm nhận ngay thay đổi: việc mới thêm là chưa làm, việc đã đánh giữ nguyên kết quả, ghi chú và ảnh. Lượt đã hoàn tất giữ nguyên như đã báo cáo.
 8. **Cột bên phải tab Checklist:** **Đang làm hôm nay** chỉ gồm các lượt chưa hoàn tất của hôm nay. Lượt bắt đầu ở ngày trước mà quên bấm Hoàn tất (hoặc của mẫu đã xoá, đổi tên) nằm riêng trong mục **Ngày trước chưa hoàn tất**, bấm để mở ra: làm nốt, hoặc bấm **Xoá hết**. Mỗi lượt có nút thùng rác để xoá; app hỏi lại trước khi xoá, lượt đã xoá cùng ghi chú và ảnh không lấy lại được.
 
-Tab **Hôm nay** gom việc quá hạn, việc trong ngày và checklist theo lịch hôm nay. Tab **Thống kê** (7 hoặc 30 ngày) cho biết số lượt hoàn tất, tỉ lệ đúng hạn, trễ hạn, việc hay có vấn đề, nhắc việc đã xong và bị lỡ, và bảng **Theo người**: mỗi người có bao nhiêu lần hạn, đã nhận, xong đúng hạn, xong trễ, chưa xong, cần hỗ trợ (việc không giao đích danh tính cho người bấm Xong, chưa ai xong thì tính cho bộ phận).
+Tab **Hôm nay** gom việc quá hạn, việc trong ngày và checklist theo lịch hôm nay. Tab **Thống kê** (7 hoặc 30 ngày) cho biết số lượt hoàn tất, tỉ lệ đúng hạn, trễ hạn, việc hay có vấn đề, nhắc việc đã xong và bị lỡ, và bảng **Theo người**: mỗi người có bao nhiêu lần hạn, xong đúng hạn, xong trễ, chưa xong (việc không giao đích danh tính cho người bấm Xong, chưa ai xong thì tính cho bộ phận).
 
 Nhắc việc, checklist, ảnh và âm thanh tự nhập đều có trong file sao lưu.
 

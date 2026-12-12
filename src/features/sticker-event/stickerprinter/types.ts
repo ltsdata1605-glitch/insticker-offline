@@ -88,6 +88,9 @@ export interface TicketDrawData {
     contentBottom?: string;
     contentBottomRight?: string;
     contentBottomRightSub?: string;
+    /** Chân phiếu bên phải: 'logo' giữ logo trên nền (mặc định), 'text' phủ lớp đen và in chữ footerRight. */
+    footerRightMode?: 'logo' | 'text';
+    footerRight?: string;
 }
 
 

@@ -1,9 +1,9 @@
-import { BrowserWindow, Menu, Notification, Tray, app, clipboard, ipcMain, nativeImage, powerMonitor, powerSaveBlocker, screen, session, shell } from 'electron';
+import { BrowserWindow, Menu, Notification, Tray, app, ipcMain, nativeImage, powerMonitor, powerSaveBlocker, screen, shell } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { VolumeBoost } from './volume';
-import type { BackgroundSettings, BridgeRequest, BridgeResponse, ReminderAction, ReminderPopupData, SheetFetchResult } from './contract';
+import type { BackgroundSettings, ReminderAction, ReminderPopupData } from './contract';
 import { fetchNhacViecTasks, pairNhacViec, reportNhacViecDone } from './nhacViecApp';
 
 interface HostOptions {
@@ -33,86 +33,9 @@ interface StoredSettings {
 
 const DEFAULTS: StoredSettings = { runInBackground: true, openAtLogin: true, keepAwake: true, maxVolume: true };
 const LOGIN_ARG = '--khoi-dong-cung-may';
-const SHEET_PATTERN = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})(?:[/?#].*)?$/;
-/** Ảnh nhân viên gửi kèm (cầu nối lưu trong Google Drive của file) */
-const DRIVE_FILE_PATTERN = /^https:\/\/drive\.google\.com\/file\/d\/[a-zA-Z0-9_-]{10,}(?:[/?#].*)?$/;
-/** Link kết nối: ứng dụng web của script cầu nối trong file, kèm mã bí mật */
-const BRIDGE_PATTERN = /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/\s]+|macros)\/s\/[A-Za-z0-9_-]{10,}\/exec\?k=[A-Za-z0-9]{16,}$/;
-/** Bài kiểm thử dùng cầu nối giả trên máy */
-const TEST_BRIDGE_PATTERN = /^http:\/\/127\.0\.0\.1:\d+\/macros\/s\/[A-Za-z0-9_-]{10,}\/exec\?k=[A-Za-z0-9]{16,}$/;
-const MAX_SHEET_BYTES = 5 * 1024 * 1024;
 const POPUP_WIDTH = 440;
 const POPUP_HEIGHT = 420;
 const POPUP_MIN_HEIGHT = 220;
-
-/**
- * Tải file Google Sheet dạng .xlsx (đủ mọi trang: Nhắc việc, Checklist). Chỉ đi tới docs.google.com (và máy chủ tải của Google khi
- * được chuyển hướng), qua phiên mạng riêng: giao diện app vẫn bị chặn mạng. File chưa chia sẻ cho người có link thì Google trả
- * trang đăng nhập. Bài kiểm thử đặt STICKER_SHEET_MOCK là đường dẫn tệp .xlsx để không ra mạng.
- */
-export const fetchSheetFile = async (url: string, isTest: boolean): Promise<SheetFetchResult> => {
-  const match = url.trim().match(SHEET_PATTERN);
-  if (!match) return { ok: false, reason: 'invalid-url' };
-  const mock = process.env.STICKER_SHEET_MOCK;
-  if (isTest && mock) {
-    try {
-      return { ok: true, base64: fs.readFileSync(mock).toString('base64') };
-    } catch {
-      return { ok: false, reason: 'not-shared' };
-    }
-  }
-  const exportUrl = `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=xlsx`;
-  try {
-    const response = await session.fromPartition('nhac-viec-google-sheet').fetch(exportUrl, { signal: AbortSignal.timeout(30_000), cache: 'no-store' });
-    // Phiên mạng của Electron có lúc trả địa chỉ cuối rỗng: khi đó dùng địa chỉ đã gọi
-    const host = new URL(response.url || exportUrl).hostname;
-    if (!host.endsWith('.google.com') && !host.endsWith('.googleusercontent.com')) return { ok: false, reason: 'error', message: `Chuyển hướng lạ: ${host}` };
-    if (response.status === 404) return { ok: false, reason: 'not-found' };
-    const type = response.headers.get('content-type') ?? '';
-    if (!response.ok || !type.includes('spreadsheetml')) return { ok: false, reason: 'not-shared' };
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length > MAX_SHEET_BYTES) return { ok: false, reason: 'error', message: 'File quá lớn' };
-    return { ok: true, base64: bytes.toString('base64') };
-  } catch (error) {
-    return { ok: false, reason: 'offline', message: error instanceof Error ? error.message : String(error) };
-  }
-};
-
-export const isBridgeLink = (link: string, isTest: boolean): boolean => BRIDGE_PATTERN.test(link) || (isTest && TEST_BRIDGE_PATTERN.test(link));
-
-/**
- * Gọi cầu nối Google Sheet. Chỉ đi tới script.google.com (Google trả kết quả qua script.googleusercontent.com), qua phiên mạng
- * riêng như khi tải file. Ứng dụng web chưa để "Bất kỳ ai" thì Google trả trang đăng nhập thay cho dữ liệu.
- */
-export const callBridge = async (link: string, request: BridgeRequest, isTest: boolean): Promise<BridgeResponse> => {
-  const base = link.trim();
-  if (!isBridgeLink(base, isTest)) return { ok: false, reason: 'invalid-url' };
-  const url = request.method === 'GET' ? `${base}&a=doc${request.since ? `&since=${encodeURIComponent(request.since)}` : ''}&t=${Date.now()}` : base;
-  try {
-    const response = await session.fromPartition('nhac-viec-google-sheet').fetch(url, {
-      method: request.method,
-      ...(request.method === 'POST' ? { body: JSON.stringify(request.body), headers: { 'Content-Type': 'text/plain;charset=utf-8' } } : {}),
-      signal: AbortSignal.timeout(request.method === 'POST' ? 60_000 : 45_000),
-      cache: 'no-store',
-    });
-    const host = new URL(response.url || url).hostname;
-    const google = host === 'script.google.com' || host.endsWith('.googleusercontent.com');
-    if (!google && !(isTest && host === '127.0.0.1')) {
-      return host.endsWith('.google.com') ? { ok: false, reason: 'not-public' } : { ok: false, reason: 'error', message: `Chuyển hướng lạ: ${host}` };
-    }
-    if (response.status === 404) return { ok: false, reason: 'not-found' };
-    const text = await response.text();
-    if (text.length > MAX_SHEET_BYTES) return { ok: false, reason: 'error', message: 'Dữ liệu quá lớn' };
-    try {
-      return { ok: true, data: JSON.parse(text) };
-    } catch {
-      // Trang HTML: ứng dụng web chưa cho Bất kỳ ai truy cập, hoặc Google báo lỗi script
-      return response.ok ? { ok: false, reason: 'not-public' } : { ok: false, reason: 'error', message: `Mã ${response.status}` };
-    }
-  } catch (error) {
-    return { ok: false, reason: 'offline', message: error instanceof Error ? error.message : String(error) };
-  }
-};
 
 export class ReminderHost {
   /** Một cửa sổ nhắc chung: nhiều nhắc cùng lúc thì xếp trong cùng một bảng */
@@ -407,7 +330,7 @@ export class ReminderHost {
   }
 
   private forward(action: ReminderAction): void {
-    if (action.action === 'open' || action.action === 'help') this.options.showMainWindow();
+    if (action.action === 'open') this.options.showMainWindow();
     this.options.getMainWindow()?.webContents.send('reminder:action', action);
   }
 
@@ -429,7 +352,7 @@ export class ReminderHost {
       const item = this.items.find(entry => entry.key === action?.key);
       if (!item) return;
       const minutes = typeof action.minutes === 'number' ? action.minutes : undefined;
-      if (!['done', 'snooze', 'open', 'dismiss', 'ack', 'help'].includes(action.action)) return;
+      if (!['done', 'snooze', 'open', 'dismiss'].includes(action.action)) return;
       // Việc phải kèm ghi chú, ảnh khi xong: mở app để ghi
       if (action.action === 'done' && item.proof) this.options.showMainWindow();
       this.forward({ key: item.key, action: action.action, minutes });
@@ -471,21 +394,6 @@ export class ReminderHost {
       if (target) void shell.openExternal(target);
     });
 
-    ipcMain.handle('sheet:fetch', (event, url: string) => {
-      this.assertMain(event);
-      return fetchSheetFile(String(url), this.options.isTest);
-    });
-    ipcMain.handle('sheet:bridge', (event, link: string, request: BridgeRequest) => {
-      this.assertMain(event);
-      const safe: BridgeRequest = request?.method === 'POST' ? { method: 'POST', body: request.body } : { method: 'GET', since: typeof request?.since === 'string' ? request.since : undefined };
-      return callBridge(String(link), safe, this.options.isTest);
-    });
-    // Chỉ trả về khi clipboard là link Google Sheet hoặc Link kết nối, không để giao diện đọc nội dung khác trong clipboard
-    ipcMain.handle('sheet:clipboard', async (event) => {
-      this.assertMain(event);
-      const text = String(await clipboard.readText()).trim();
-      return SHEET_PATTERN.test(text) || isBridgeLink(text, this.options.isTest) ? text : '';
-    });
     // App Nhắc việc (máy chủ): chỉ nhận lệnh từ giao diện chính
     ipcMain.handle('nhacviec:pair', (event, code: string, deviceName: string) => {
       this.assertMain(event);
@@ -498,11 +406,6 @@ export class ReminderHost {
     ipcMain.handle('nhacviec:done', (event, token: string, body: { id: string; by: string; at: number }) => {
       this.assertMain(event);
       return reportNhacViecDone(String(token), { id: String(body?.id ?? ''), by: String(body?.by ?? '').slice(0, 60), at: Number(body?.at) || Date.now() }, this.options.isTest);
-    });
-    ipcMain.handle('sheet:open', (event, url: string) => {
-      this.assertMain(event);
-      // Chỉ mở link Google Sheet và ảnh trong Google Drive
-      if ((SHEET_PATTERN.test(String(url)) || DRIVE_FILE_PATTERN.test(String(url))) && !this.options.isTest) void shell.openExternal(String(url));
     });
 
     const recheck = () => this.options.getMainWindow()?.webContents.send('reminder:recheck');

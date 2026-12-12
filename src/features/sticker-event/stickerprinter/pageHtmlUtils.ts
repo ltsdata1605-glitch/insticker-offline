@@ -52,7 +52,9 @@ export const generateDrawPagesHtml = (opts: DrawPrintOptions): string => {
         contentBottomRight: sanitizeTicketHtmlForPrint(firstTicket.contentBottomRight),
         contentBottomRightSub: sanitizeTicketHtmlForPrint(firstTicket.contentBottomRightSub || ''),
         footer: sanitizeTicketHtmlForPrint(firstTicket.footer),
+        footerRight: sanitizeTicketHtmlForPrint(firstTicket.footerRight || ''),
     };
+    const showsFooterRightText = firstTicket.footerRightMode === 'text';
 
     for (let pageIdx = 0; pageIdx < Math.ceil(drawTickets.length / 4); pageIdx++) {
         const pageTickets = Array.from({ length: 4 }, (_, index) => {
@@ -90,8 +92,11 @@ export const generateDrawPagesHtml = (opts: DrawPrintOptions): string => {
             const contentBottomRightHtml = `<div class="${bottomRightCls}" style="font-size:${drawContentBottomRightSize}cqw;${noInteract}">${clean.contentBottomRight}</div>`;
             const contentBottomRightSubHtml = `<div class="${bottomRightSubCls}" style="font-size:${drawContentBottomRightSubSize}cqw;${noInteract}">${clean.contentBottomRightSub}</div>`;
             const footerHtml = `<div class="${footerCls}" style="font-size:${drawFooterSize}cqw;${noInteract}">${clean.footer}</div>`;
+            const footerRightHtml = showsFooterRightText
+                ? `<div class="input-footer-right" style="font-size:${drawFooterSize}cqw;${noInteract}">${clean.footerRight}</div>`
+                : '';
 
-            return `<div class="draw-ticket-block" data-index="${index}">${titleHtml}${contentTopLeftHtml}${contentTopRightHtml}${codeLeftHtml}${codeRightHtml}${contentBottomLeftHtml}${contentBottomRightHtml}${contentBottomRightSubHtml}${footerHtml}</div>`;
+            return `<div class="draw-ticket-block" data-index="${index}">${titleHtml}${contentTopLeftHtml}${contentTopRightHtml}${codeLeftHtml}${codeRightHtml}${contentBottomLeftHtml}${contentBottomRightHtml}${contentBottomRightSubHtml}${footerHtml}${footerRightHtml}</div>`;
         }).join('');
 
         const isLast = pageIdx === Math.ceil(drawTickets.length / 4) - 1;
@@ -283,6 +288,8 @@ export const isHistoryDuplicate = (a: PrintHistoryEntry, b: PrintHistoryEntry): 
                 tA.contentBottom !== tB.contentBottom ||
                 tA.contentBottomRight !== tB.contentBottomRight ||
                 tA.contentBottomRightSub !== tB.contentBottomRightSub ||
+                (tA.footerRightMode ?? 'logo') !== (tB.footerRightMode ?? 'logo') ||
+                (tA.footerRight ?? '') !== (tB.footerRight ?? '') ||
                 tA.footer !== tB.footer) {
                 return false;
             }

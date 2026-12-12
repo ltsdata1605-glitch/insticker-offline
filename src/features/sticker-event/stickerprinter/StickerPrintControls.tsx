@@ -62,6 +62,9 @@ interface StickerPrintControlsProps {
     setDrawTotalTickets: (num: number) => void;
     drawAutoIncrement: boolean;
     setDrawAutoIncrement: (val: boolean) => void;
+    /** Chân phiếu bên phải: giữ logo trên nền hoặc phủ đen và đánh chữ. */
+    drawFooterRightMode?: 'logo' | 'text';
+    setDrawFooterRightMode?: (mode: 'logo' | 'text') => void;
     bgImage: string;
     setBgImage: (img: string) => void;
     onResetFontSizes: () => void;
@@ -120,6 +123,8 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
     setDrawTotalTickets,
     drawAutoIncrement,
     setDrawAutoIncrement,
+    drawFooterRightMode = 'logo',
+    setDrawFooterRightMode,
     bgImage,
     setBgImage,
     onResetFontSizes,
@@ -333,26 +338,45 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
                                             className="text-xs font-semibold"
                                         />
                                     </label>
-                                    <div className="flex flex-col gap-1">
-                                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">Mã số</span>
-                                        <div className="flex items-center gap-2 min-h-7">
-                                            <Switch checked={drawAutoIncrement ?? true} onChange={setDrawAutoIncrement} aria-labelledby="phieu-tu-nhay-so" />
-                                            <span id="phieu-tu-nhay-so" className="text-[13px] font-medium text-slate-700">Tự động nhảy số</span>
+                                    {/* Mã số, nền in và chân phiếu phải chung một hàng để khung điều khiển không phải cuộn */}
+                                    <div className="col-span-2 grid grid-cols-3 gap-x-3">
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">Mã số</span>
+                                            <div className="flex items-center gap-2 min-h-7">
+                                                <Switch checked={drawAutoIncrement ?? true} onChange={setDrawAutoIncrement} aria-labelledby="phieu-tu-nhay-so" />
+                                                <span id="phieu-tu-nhay-so" className="text-[13px] font-medium text-slate-700 leading-tight">Tự nhảy số</span>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div className="flex flex-col gap-1">
-                                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">Nền in</span>
-                                        <Tabs
-                                            variant="segment"
-                                            size="sm"
-                                            fullWidth
-                                            activeId={bgImage}
-                                            onChange={setBgImage}
-                                            items={[
-                                                { id: '/frame/bg_phieu.png', label: 'ĐMX' },
-                                                { id: '/frame/bg_phieutgd.png', label: 'TGĐ' },
-                                            ]}
-                                        />
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">Nền in</span>
+                                            <Tabs
+                                                variant="segment"
+                                                size="sm"
+                                                fullWidth
+                                                activeId={bgImage}
+                                                onChange={setBgImage}
+                                                items={[
+                                                    { id: '/frame/bg_phieu.png', label: 'ĐMX' },
+                                                    { id: '/frame/bg_phieutgd.png', label: 'TGĐ' },
+                                                ]}
+                                            />
+                                        </div>
+                                        {setDrawFooterRightMode && (
+                                            <div className="flex flex-col gap-1" title="Chân phiếu bên phải: giữ logo, hoặc phủ lớp đen che logo rồi gõ chữ (bấm vào ô đen trên phiếu số 1)">
+                                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">Chân phải</span>
+                                                <Tabs
+                                                    variant="segment"
+                                                    size="sm"
+                                                    fullWidth
+                                                    activeId={drawFooterRightMode}
+                                                    onChange={(id) => setDrawFooterRightMode(id as 'logo' | 'text')}
+                                                    items={[
+                                                        { id: 'logo', label: 'Logo' },
+                                                        { id: 'text', label: 'Chữ' },
+                                                    ]}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

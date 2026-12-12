@@ -17,7 +17,7 @@ export type SoundSpec =
 /** Khi bấm Đã xong phải kèm: ghi chú, ảnh, hay cả hai */
 export type Proof = 'note' | 'photo' | 'both';
 
-/** Một lần ai đó bấm Đã nhận, Cần hỗ trợ hay Đã xong cho một lần hạn */
+/** Một lần ai đó bấm Đã xong (trước đây cả Đã nhận, Cần hỗ trợ) cho một lần hạn */
 export interface OccEvent {
     by: string;
     at: number;
@@ -25,8 +25,6 @@ export interface OccEvent {
     note?: string;
     /** Ảnh trên máy này (mã trong kho ảnh và âm thanh) */
     photos?: string[];
-    /** Link ảnh trong Google Drive (máy khác gửi, đọc từ trang Nhật ký) */
-    links?: string[];
 }
 
 export interface Reminder {
@@ -56,12 +54,9 @@ export interface Reminder {
     snoozes: { occ: number; at: number }[];
     /** Dừng nhắc lặp lại */
     stopped?: boolean;
-    /**
-     * Việc trên Google Sheet (mã việc trong file) hoặc từ app Nhắc việc (mã việc trên máy chủ, do quản lý giao). Kết nối bằng link chia sẻ (chỉ đọc) thì sửa trong file; đồng bộ hai chiều thì sửa
-     * ngay trong app. `taskId` rỗng: việc tạo trên máy đang chờ gửi lên file.
-     */
-    source?: { kind: 'sheet'; taskId: string } | { kind: 'nhacviec'; taskId: string };
-    /** Người xử lý, người giao (việc từ Google Sheet) */
+    /** Việc từ app Nhắc việc (mã việc trên máy chủ, do quản lý giao) */
+    source?: { kind: 'nhacviec'; taskId: string };
+    /** Người xử lý, người giao */
     assignee?: string;
     assigner?: string;
     /** Bộ phận nhận việc (Kho, Thu ngân, Quản lý…). Trống là việc chung, máy nào cũng nhắc. */
@@ -104,9 +99,7 @@ export interface ChecklistTemplate {
     schedule: ChecklistSchedule;
     createdAt: number;
     updatedAt: number;
-    /** Checklist nhận từ trang Checklist của Google Sheet: sửa trong file, không sửa trong app */
-    source?: { kind: 'sheet' };
-    /** Người làm (checklist từ Google Sheet) */
+    /** Người làm */
     assignee?: string;
     /** Bộ phận làm checklist. Trống là máy nào cũng nhắc. */
     department?: string;
@@ -368,7 +361,7 @@ export const proofNeedsPhoto = (proof?: Proof): boolean => proof === 'photo' || 
 
 // ---------- Bộ phận của máy ----------
 
-/** Bộ phận có sẵn để chọn; file Google Sheet ghi bộ phận khác thì cũng chọn được */
+/** Bộ phận có sẵn để chọn; việc ghi bộ phận khác thì cũng chọn được */
 export const DEFAULT_DEPARTMENTS = ['Kho', 'Thu ngân', 'Quản lý'];
 
 const nameKey = (value?: string): string => (value ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -390,18 +383,6 @@ export const ringsHere = (item: { department?: string; assignee?: string }, role
 /** Việc hiện trong danh sách của máy: máy quản lý thấy hết, máy khác chỉ thấy việc nhắc trên máy */
 export const shownHere = (item: { department?: string; assignee?: string }, role: MachineRole): boolean =>
     isManagerDept(role.department) || ringsHere(item, role);
-
-/**
- * Việc người khác làm mà máy này phải theo dõi (báo khi quá hạn, khi cần hỗ trợ): máy quản lý theo dõi việc không nhắc trên máy
- * mình; người giao theo dõi việc mình giao cho người khác.
- */
-export const watchedHere = (reminder: Pick<Reminder, 'department' | 'assignee' | 'assigner'>, role: MachineRole): boolean => {
-    const assignedByMe = sameName(reminder.assigner, role.performer) && !sameName(reminder.assignee, role.performer) && Boolean(reminder.assignee?.trim() || reminder.department?.trim());
-    return assignedByMe || (isManagerDept(role.department) && !ringsHere(reminder, role));
-};
-
-/** Việc quá hạn bao lâu chưa xong thì báo quản lý, người giao */
-export const OVERDUE_ALERT_AFTER = 15 * MINUTE;
 
 /** Còn bao lâu hoặc trễ bao lâu, dạng "còn 15 phút", "trễ 2 giờ". */
 export const relativeText = (target: number, now: number): string => {

@@ -111,6 +111,15 @@ export default function StickerPrinterView() {
         handleReset,
         handlePrint,
     } = useStickerPrinterData();
+
+    // Chân phiếu bên phải lưu trên phiếu đầu (các phiếu khác in theo phiếu đầu), nên lưu và khôi phục cùng lịch sử.
+    // Lần đầu chuyển sang đánh chữ thì điền sẵn tên siêu thị ở chân phiếu trái để chỉ cần sửa.
+    const drawFooterRightMode = drawTickets[0]?.footerRightMode ?? 'logo';
+    const setDrawFooterRightMode = (mode: 'logo' | 'text') => {
+        setDrawTickets(prev => prev.map((t, i) => i === 0
+            ? { ...t, footerRightMode: mode, footerRight: mode === 'text' && !t.footerRight ? t.footer : t.footerRight }
+            : t));
+    };
     const isTagMode = stickerMode === 'tag';
     // Đang mở Kiểm hàng thì màn này vẫn giữ trạng thái nhưng không được đặt nút lên thanh trên
     const moduleActive = useActiveTab().activeTab === 'tools-print-sticker';
@@ -339,6 +348,8 @@ export default function StickerPrinterView() {
                     setDrawTotalTickets={setDrawTotalTickets}
                     drawAutoIncrement={drawAutoIncrement}
                     setDrawAutoIncrement={setDrawAutoIncrement}
+                    drawFooterRightMode={drawFooterRightMode}
+                    setDrawFooterRightMode={setDrawFooterRightMode}
                     bgImage={bgImage}
                     setBgImage={setBgImage}
                     choosesLayoutOnPrint={stickerMode === 'tag'}

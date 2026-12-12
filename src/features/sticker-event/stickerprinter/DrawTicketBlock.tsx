@@ -52,6 +52,10 @@ export const DrawTicketBlock: React.FC<DrawTicketBlockProps> = React.memo(({
         onChange({ footer: text });
     }, [onChange]);
 
+    const handleFooterRightChange = useCallback((text: string) => {
+        onChange({ footerRight: text });
+    }, [onChange]);
+
     const handleContentTopChange = useCallback((text: string) => {
         onChange({ contentTop: text });
     }, [onChange]);
@@ -75,6 +79,7 @@ export const DrawTicketBlock: React.FC<DrawTicketBlockProps> = React.memo(({
     const titleEditable = useContentEditable(ticket.title, handleTitleChange, true);
     const codeEditable = useContentEditable(ticket.code, handleCodeChange, true);
     const footerEditable = useContentEditable(ticket.footer, handleFooterChange, true);
+    const footerRightEditable = useContentEditable(ticket.footerRight || '', handleFooterRightChange, true);
     const contentTopEditable = useContentEditable(ticket.contentTop || '', handleContentTopChange, true);
     const contentTopRightEditable = useContentEditable(ticket.contentTopRight || '', handleContentTopRightChange, true);
     const contentBottomEditable = useContentEditable(ticket.contentBottom || '', handleContentBottomChange, true);
@@ -268,6 +273,26 @@ export const DrawTicketBlock: React.FC<DrawTicketBlockProps> = React.memo(({
                     dangerouslySetInnerHTML={{ __html: sanitizeTicketHtml(activeFirstTicket.footer) }}
                 />
             )}
+
+            {/* Footer Right: chỉ hiện khi chọn đánh chữ, nền đen che logo in sẵn trên ảnh nền */}
+            {activeFirstTicket.footerRightMode === 'text' && (isFirst ? (
+                <div
+                    ref={footerRightEditable.ref}
+                    onInput={footerRightEditable.handleInput}
+                    onClick={() => setActiveField?.('drawFooterRight')}
+                    contentEditable
+                    suppressContentEditableWarning
+                    className={`input-footer-right ${activeField === 'drawFooterRight' ? 'active-field' : ''}`}
+                    style={{ fontSize: `${drawFooterSize || 3.8}cqw` }}
+                    data-placeholder="Nhập chữ thay logo..."
+                />
+            ) : (
+                <div
+                    className="input-footer-right"
+                    style={{ fontSize: `${drawFooterSize || 3.8}cqw`, pointerEvents: 'none', userSelect: 'none' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeTicketHtml(activeFirstTicket.footerRight || '') }}
+                />
+            ))}
         </div>
     );
 });

@@ -268,6 +268,8 @@ export function useStickerPrinterData() {
                         contentBottom: firstTicketData.contentBottom,
                         contentBottomRight: firstTicketData.contentBottomRight,
                         contentBottomRightSub: firstTicketData.contentBottomRightSub,
+                        footerRightMode: firstTicketData.footerRightMode,
+                        footerRight: firstTicketData.footerRight,
                         code: ticketCode
                     });
                 }

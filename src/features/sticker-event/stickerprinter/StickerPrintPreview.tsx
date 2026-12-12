@@ -252,6 +252,8 @@ export const StickerPrintPreview: React.FC<StickerPrintPreviewProps> = ({
                                 contentBottom: firstTicket?.contentBottom || '',
                                 contentBottomRight: firstTicket?.contentBottomRight || '',
                                 contentBottomRightSub: firstTicket?.contentBottomRightSub || '',
+                                footerRightMode: firstTicket?.footerRightMode,
+                                footerRight: firstTicket?.footerRight || '',
                             };
                         });
                         return (

@@ -49,7 +49,7 @@ const readAsDataUrl = (file: Blob): Promise<string> => new Promise((resolve, rej
  * thành việc mới, không mang theo các lần đã xong.
  */
 export const ReminderForm: React.FC<{ reminder: Reminder | null; copyFrom?: Reminder | null; onClose: () => void }> = ({ reminder, copyFrom, onClose }) => {
-    const { saveReminder, deleteReminder, templates, addMedia, getMedia, bridge, staff, performer, departments, role } = useNhacViec();
+    const { saveReminder, deleteReminder, templates, addMedia, getMedia, departments, role } = useNhacViec();
     const base = reminder ?? copyFrom ?? null;
     const start = reminder ? reminder.deadline : copyFrom ? copyDeadline(copyFrom, clockNow()) : Math.ceil((clockNow() + 60 * MINUTE) / (5 * MINUTE)) * 5 * MINUTE;
     const [title, setTitle] = useState(base?.title ?? '');
@@ -63,9 +63,7 @@ export const ReminderForm: React.FC<{ reminder: Reminder | null; copyFrom?: Remi
     const [sound, setSound] = useState<SoundSpec>(base?.sound ?? { kind: 'preset', preset: 'chuong' });
     const [ttsText, setTtsText] = useState(base?.sound.kind === 'tts' ? base.sound.text : '');
     const [checklistId, setChecklistId] = useState(base?.checklistTemplateId ?? '');
-    // Đồng bộ hai chiều: việc nào lưu cũng ghi lên Google Sheet, mọi máy cùng thấy
-    const syncing = bridge;
-    const [assignee, setAssignee] = useState(base?.assignee ?? '');
+    const assignee = base?.assignee ?? '';
     // Việc mới tạo ở máy bộ phận: mặc định giao cho bộ phận của máy; máy quản lý mặc định việc chung
     const [department, setDepartment] = useState(base ? base.department ?? '' : isManagerDept(role.department) ? '' : role.department);
     const [proof, setProof] = useState<Proof | ''>(base?.proof ?? '');
@@ -154,7 +152,7 @@ export const ReminderForm: React.FC<{ reminder: Reminder | null; copyFrom?: Remi
             stopped: reminder?.stopped,
             source: reminder?.source,
             assignee: assignee.trim() || undefined,
-            assigner: reminder?.assigner ?? (syncing ? performer.trim() || undefined : undefined),
+            assigner: reminder?.assigner,
             department: department.trim() || undefined,
             proof: proof || undefined,
             acks: reminder?.acks,
@@ -272,14 +270,6 @@ export const ReminderForm: React.FC<{ reminder: Reminder | null; copyFrom?: Remi
                             ))}
                         </div>
                     </Field>
-                    {bridge && (
-                        <div className="space-y-2 rounded-control border border-emerald-200 bg-emerald-50/60 px-3 py-2">
-                            <p className="text-[12px] font-semibold text-emerald-800">Việc trên Google Sheet: lưu thì file và các máy khác cập nhật theo.</p>
-                            <Input value={assignee} onChange={e => setAssignee(e.target.value)} list="nhac-viec-nguoi-xu-ly" placeholder="Người xử lý (để trống là việc chung)" aria-label="Người xử lý" />
-                            <datalist id="nhac-viec-nguoi-xu-ly">{staff.map(name => <option key={name} value={name} />)}</datalist>
-                            {sound.kind === 'file' && <p className="text-[11px] text-emerald-800">Âm thanh tự ghi chỉ phát trên máy này, máy khác dùng Chuông reo.</p>}
-                        </div>
-                    )}
                     {templates.length > 0 && (
                         <Field label="Checklist liên kết" hint="Nút trên cửa sổ nhắc mở thẳng checklist này.">
                             <select value={checklistId} onChange={e => setChecklistId(e.target.value)} aria-label="Checklist liên kết"

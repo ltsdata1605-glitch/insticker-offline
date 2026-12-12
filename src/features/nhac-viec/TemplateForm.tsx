@@ -5,9 +5,8 @@ import { Input } from '../../components/shared/ui/Input';
 import { AppIcon } from '../../components/shared/ui/icon/AppIcon';
 import { toast } from '../../components/shared/ui/toast';
 import type { ChecklistItemTemplate, ChecklistTemplate } from './nhacViecModel';
-import { isManagerDept, newId, weekdayName } from './nhacViecModel';
+import { isManagerDept, newId, sameName, weekdayName } from './nhacViecModel';
 import { useNhacViec } from './NhacViecProvider';
-import { plain } from './sheetTasks';
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const emptyItem = (): ChecklistItemTemplate => ({ id: newId('i'), title: '', guide: '', required: true, needPhoto: false, needNote: false });
@@ -24,7 +23,7 @@ const Toggle: React.FC<{ on: boolean; label: string; onChange: (value: boolean) 
  * `copyFrom`: nhân bản, điền sẵn đủ danh sách việc và lịch, tên thêm "(bản sao)", lưu thành mẫu mới.
  */
 export const TemplateForm: React.FC<{ template: ChecklistTemplate | null; copyFrom?: ChecklistTemplate | null; onClose: () => void }> = ({ template, copyFrom, onClose }) => {
-    const { saveTemplate, deleteTemplate, templates, departments, role, bridgeV2 } = useNhacViec();
+    const { saveTemplate, deleteTemplate, templates, departments, role } = useNhacViec();
     const base = template ?? copyFrom ?? null;
     const [name, setName] = useState(template?.name ?? (copyFrom ? `${copyFrom.name} (bản sao)` : ''));
     const [description, setDescription] = useState(base?.description ?? '');
@@ -52,8 +51,8 @@ export const TemplateForm: React.FC<{ template: ChecklistTemplate | null; copyFr
         if (cleanItems.length === 0) return setError('Thêm ít nhất một việc.');
         if (schedule.enabled && schedule.days.length === 0) return setError('Chọn ít nhất một ngày trong lịch.');
         if (schedule.enabled && schedule.due <= schedule.start) return setError('Giờ hạn phải sau giờ bắt đầu.');
-        // Trùng tên thì trên Google Sheet là một checklist: không cho trùng
-        if (templates.some(item => item.id !== template?.id && plain(item.name) === plain(name))) return setError('Đã có checklist tên này, đặt tên khác.');
+        // Không cho hai checklist trùng tên
+        if (templates.some(item => item.id !== template?.id && sameName(item.name, name))) return setError('Đã có checklist tên này, đặt tên khác.');
         const now = Date.now();
         saveTemplate({
             id: template?.id ?? newId('cl'),
@@ -63,7 +62,6 @@ export const TemplateForm: React.FC<{ template: ChecklistTemplate | null; copyFr
             schedule,
             createdAt: template?.createdAt ?? now,
             updatedAt: now,
-            ...(template?.source ? { source: template.source } : {}),
             ...(template?.assignee ? { assignee: template.assignee } : {}),
             ...(department.trim() ? { department: department.trim() } : {}),
         });
@@ -160,7 +158,7 @@ export const TemplateForm: React.FC<{ template: ChecklistTemplate | null; copyFr
                             </button>
                         ))}
                     </div>
-                    <p className="text-[11px] text-slate-500">Chọn bộ phận thì chỉ máy của bộ phận đó nhắc checklist này. Chung là máy nào cũng nhắc.{bridgeV2 ? ' Lưu là ghi lên trang Checklist của Google Sheet.' : ''}</p>
+                    <p className="text-[11px] text-slate-500">Chọn bộ phận thì chỉ máy của bộ phận đó nhắc checklist này. Chung là máy nào cũng nhắc.</p>
                 </div>
                 {error && <p role="alert" className="rounded-control bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-700">{error}</p>}
             </div>

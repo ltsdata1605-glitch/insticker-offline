@@ -21,7 +21,7 @@ const task = (over: Partial<NhacVieccTask> = {}): NhacVieccTask => ({
 const link = (reported: Record<string, number> = {}): NhacViecLink => ({ token: 'x'.repeat(40), storeCode: 'DMX01', deviceName: 'Kho 1', connectedAt: NOW, reported });
 
 describe('Việc từ app Nhắc việc', () => {
-  it('thêm việc mới có nguồn riêng, không lẫn với Google Sheet', () => {
+  it('thêm việc mới có nguồn riêng, không lẫn với việc tự tạo trên máy', () => {
     const { reminders, added } = mergeNhacViecTasks([], [task()], NOW);
     expect(reminders).toHaveLength(1);
     expect(reminders[0].id).toBe('nv-t1');
@@ -37,9 +37,9 @@ describe('Việc từ app Nhắc việc', () => {
     expect(added).toHaveLength(0);
   });
 
-  it('việc bị huỷ hoặc không còn trong danh sách thì bỏ khỏi máy, việc Google Sheet không bị động tới', () => {
-    const sheetItem = { ...mergeNhacViecTasks([], [task({ id: 'sheet-1' })], NOW).reminders[0], id: 'gs-1', source: { kind: 'sheet' as const, taskId: 'S1' } };
-    const first = mergeNhacViecTasks([sheetItem], [task()], NOW).reminders;
+  it('việc bị huỷ hoặc không còn trong danh sách thì bỏ khỏi máy, việc tự tạo trên máy không bị động tới', () => {
+    const localItem = { ...mergeNhacViecTasks([], [task({ id: 'local-1' })], NOW).reminders[0], id: 'gs-1', source: undefined };
+    const first = mergeNhacViecTasks([localItem], [task()], NOW).reminders;
     expect(first.some(item => item.id === 'gs-1')).toBe(true);
     const cancelled = mergeNhacViecTasks(first, [task({ status: 'cancelled' })], NOW);
     expect(cancelled.reminders.map(item => item.id)).toEqual(['gs-1']);

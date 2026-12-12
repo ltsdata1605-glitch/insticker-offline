@@ -494,6 +494,29 @@ export function getStickerPreviewStyles({
                       text-align: center;
                   }
 
+                  /* Chân phiếu phải khi chọn đánh chữ: nền đen phủ kín logo in sẵn trên ảnh nền (đo trên cả nền ĐMX lẫn TGĐ) */
+                  .draw-ticket-block .input-footer-right {
+                      position: absolute;
+                      left: 50.4%;
+                      top: 83.2%;
+                      width: 49.6%;
+                      height: 16.4%;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      font-family: 'UTM Avo', sans-serif;
+                      font-weight: bold;
+                      font-size: 3.8cqw;
+                      color: #ffffff;
+                      background: #000000;
+                      outline: none;
+                      cursor: text;
+                      text-align: center;
+                      overflow: hidden;
+                      -webkit-print-color-adjust: exact;
+                      print-color-adjust: exact;
+                  }
+
                   .draw-ticket-block .display-title-single {
                        position: absolute;
                        left: 0%;
@@ -700,7 +723,8 @@ export function getStickerPreviewStyles({
                      .draw-ticket-block .input-content-bottom-right,
                      .draw-ticket-block .input-content-bottom-right-sub,
                      .draw-ticket-block .input-title-single,
-                     .draw-ticket-block .input-footer-left {
+                     .draw-ticket-block .input-footer-left,
+                     .draw-ticket-block .input-footer-right {
                          letter-spacing: -0.01em !important;
                      }
                      .draw-ticket-block [contenteditable="true"] {

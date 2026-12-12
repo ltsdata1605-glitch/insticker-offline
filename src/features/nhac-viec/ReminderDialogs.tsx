@@ -6,24 +6,22 @@ import { AppIcon } from '../../components/shared/ui/icon/AppIcon';
 import { toast } from '../../components/shared/ui/toast';
 import type { Reminder } from './nhacViecModel';
 import { PROOF_TEXT, dateTimeText, proofNeedsNote, proofNeedsPhoto } from './nhacViecModel';
-import { MAX_PHOTOS } from './sheetBridge';
 import { CameraCapture, compressImage } from './photos';
 import { useNhacViec } from './NhacViecProvider';
 
-/**
- * Hoàn tất việc kèm ghi chú, ảnh (việc yêu cầu thì bắt buộc), hoặc báo Cần hỗ trợ kèm lý do, ảnh. Đồng bộ hai chiều thì file ghi vào
- * Nhật ký, ảnh lưu vào Google Drive, máy quản lý được báo.
- */
-export const OccDialog: React.FC<{ mode: 'done' | 'help'; reminder: Reminder; occ: number; onClose: () => void }> = ({ mode, reminder, occ, onClose }) => {
-    const { completeReminder, requestHelp, bridgeV2 } = useNhacViec();
+/** Ảnh kèm tối đa mỗi lần xong */
+const MAX_PHOTOS = 5;
+
+/** Hoàn tất việc kèm ghi chú, ảnh (việc yêu cầu thì bắt buộc). Ghi chú và ảnh lưu trên máy này. */
+export const OccDialog: React.FC<{ reminder: Reminder; occ: number; onClose: () => void }> = ({ reminder, occ, onClose }) => {
+    const { completeReminder } = useNhacViec();
     const [note, setNote] = useState('');
     const [photos, setPhotos] = useState<string[]>([]);
     const [camera, setCamera] = useState(false);
     const [error, setError] = useState('');
     const fileRef = useRef<HTMLInputElement>(null);
-    const done = mode === 'done';
-    const needNote = !done || proofNeedsNote(reminder.proof);
-    const needPhoto = done && proofNeedsPhoto(reminder.proof);
+    const needNote = proofNeedsNote(reminder.proof);
+    const needPhoto = proofNeedsPhoto(reminder.proof);
     const full = photos.length >= MAX_PHOTOS;
     const addPhotos = (list: string[]) => {
         setPhotos(current => [...current, ...list].slice(0, MAX_PHOTOS));
@@ -32,41 +30,40 @@ export const OccDialog: React.FC<{ mode: 'done' | 'help'; reminder: Reminder; oc
 
     const submit = () => {
         if (needNote && !note.trim()) {
-            setError(done ? 'Việc này cần ghi chú khi xong.' : 'Ghi lý do cần hỗ trợ để quản lý biết.');
+            setError('Việc này cần ghi chú khi xong.');
             return;
         }
         if (needPhoto && photos.length === 0) {
             setError('Việc này cần ảnh khi xong: bấm Chụp ảnh hoặc Chọn ảnh.');
             return;
         }
-        if (done) completeReminder(reminder.id, occ, { note, photos });
-        else requestHelp(reminder.id, occ, { note, photos });
-        toast.success(done ? 'Đã xong' : 'Đã báo cần hỗ trợ');
+        completeReminder(reminder.id, occ, { note, photos });
+        toast.success('Đã xong');
         onClose();
     };
 
     return (
-        <Modal isOpen={true} onClose={onClose} title={done ? 'Hoàn tất việc' : 'Cần hỗ trợ'} maxWidth="md" zIndex="z-[200]"
+        <Modal isOpen={true} onClose={onClose} title="Hoàn tất việc" maxWidth="md" zIndex="z-[200]"
             footer={(
                 <div className="flex w-full justify-end gap-2">
                     <Button variant="secondary" onClick={onClose}>Huỷ</Button>
-                    <Button icon={done ? 'check' : 'send'} variant={done ? 'success' : 'warning'} onClick={submit}>{done ? 'Xong' : 'Gửi quản lý'}</Button>
+                    <Button icon="check" variant="success" onClick={submit}>Xong</Button>
                 </div>
             )}>
             <div className="space-y-3">
                 <div>
                     <p className="text-[15px] font-bold text-slate-900 break-words">{reminder.title}</p>
                     <p className="text-[12px] text-slate-500">
-                        Hạn {dateTimeText(occ)}{reminder.department ? ` · ${reminder.department}` : ''}{done && reminder.proof ? ` · Khi xong cần: ${PROOF_TEXT[reminder.proof]}` : ''}
+                        Hạn {dateTimeText(occ)}{reminder.department ? ` · ${reminder.department}` : ''}{reminder.proof ? ` · Khi xong cần: ${PROOF_TEXT[reminder.proof]}` : ''}
                     </p>
                 </div>
                 <label className="block space-y-1.5">
                     <span className="block text-[13px] font-bold text-slate-700">
-                        {done ? `Ghi chú${needNote ? '' : ' (không bắt buộc)'}` : 'Lý do cần hỗ trợ'}
+                        {`Ghi chú${needNote ? '' : ' (không bắt buộc)'}`}
                     </span>
                     <Textarea value={note} onChange={e => { setNote(e.target.value); setError(''); }} rows={3} autoFocus
-                        aria-label={done ? 'Ghi chú khi xong' : 'Lý do cần hỗ trợ'}
-                        placeholder={done ? 'Ví dụ: đã nhập đủ 12 thùng, thiếu 1 thùng ốp lưng' : 'Ví dụ: xe hàng chưa tới, cần người phụ bốc hàng'} />
+                        aria-label="Ghi chú khi xong"
+                        placeholder="Ví dụ: đã nhập đủ 12 thùng, thiếu 1 thùng ốp lưng" />
                 </label>
                 <div className="space-y-1.5">
                     <p className="text-[13px] font-bold text-slate-700">Ảnh{needPhoto ? '' : ' (không bắt buộc)'} · {photos.length}/{MAX_PHOTOS}</p>
@@ -97,11 +94,7 @@ export const OccDialog: React.FC<{ mode: 'done' | 'help'; reminder: Reminder; oc
                     </div>
                 </div>
                 {error && <p role="alert" className="text-[13px] font-semibold text-rose-600">{error}</p>}
-                <p className="text-[12px] text-slate-500">
-                    {!bridgeV2 ? 'Ghi chú và ảnh lưu trên máy này.'
-                        : done ? 'Google Sheet ghi người xong, ghi chú và link ảnh vào trang Nhật ký.'
-                            : 'Máy quản lý và người giao việc được báo ngay khi đồng bộ (khoảng 1 phút). Google Sheet ghi vào trang Nhật ký.'}
-                </p>
+                <p className="text-[12px] text-slate-500">Ghi chú và ảnh lưu trên máy này.</p>
             </div>
             {camera && <CameraCapture onClose={() => setCamera(false)} onCapture={dataUrl => { setCamera(false); addPhotos([dataUrl]); }} />}
         </Modal>
