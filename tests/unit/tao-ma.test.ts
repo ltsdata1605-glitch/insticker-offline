@@ -115,6 +115,9 @@ describe('Trang in', () => {
     expect(html).toContain('size: A4 portrait');
     expect(html).toContain('Mã vạch chỉ nhận chữ không dấu');
     expect(cellHtml({ title: '', content: 'SP1' }, { ...DEFAULT_SETTINGS, showText: false })).not.toContain('tm-nd');
+    // Số thứ tự chỉ để xem trước trong app: bản in không có
+    expect(html).not.toContain('class="tm-stt"');
+    expect(cellHtml({ title: '', content: 'SP1' }, DEFAULT_SETTINGS, 8)).toContain('<span class="tm-stt" data-testid="so-thu-tu">8</span>');
   });
 
   it('cảnh báo mã vạch dài in trong ô nhỏ (vạch mảnh hơn mức máy quét đọc được)', () => {

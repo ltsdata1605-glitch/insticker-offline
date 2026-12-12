@@ -121,13 +121,15 @@ const cellIndexOf = (target: EventTarget | null): number | null => {
  */
 const PagePreview: React.FC<{
     page: CodeItem[];
+    /** Số thứ tự (số dòng trong danh sách) của từng ô, chỉ hiện ở xem trước */
+    orders: number[];
     settings: PageSettings;
     focus: number | null;
     /** Ô `focus` đang được chọn (bấm chuột), không chỉ rê chuột */
     locked: boolean;
     onHover: (index: number | null) => void;
     onPick: (index: number) => void;
-}> = ({ page, settings, focus, locked, onHover, onPick }) => {
+}> = ({ page, orders, settings, focus, locked, onHover, onPick }) => {
     const box = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(360);
     useEffect(() => {
@@ -142,9 +144,9 @@ const PagePreview: React.FC<{
     const pageWidth = grid.pageW * MM;
     const scale = Math.min(1, width / pageWidth);
     // Chỉ dựng lại khi nội dung trang hoặc cài đặt đổi (gõ ở dòng khác trang thì không dựng lại)
-    const key = JSON.stringify([page.map(item => [item.title, item.content]), settings]);
+    const key = JSON.stringify([page.map(item => [item.title, item.content]), orders, settings]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const html = useMemo(() => `<style>${pageCss(settings, grid)}</style>${pageHtml(page, settings)}`, [key]);
+    const html = useMemo(() => `<style>${pageCss(settings, grid)}</style>${pageHtml(page, settings, orders)}`, [key]);
     // Đi bằng phím mũi tên: kéo ô đang chọn vào tầm nhìn (trang xem trước dài hơn khung bên phải), không để lọt dưới phần đầu
     // Xem trước đang dính ở trên
     useEffect(() => {
@@ -166,7 +168,8 @@ const PagePreview: React.FC<{
             {/* Ẩn mã ở các ô khác bằng CSS theo thứ tự ô, vì trang dựng bằng HTML của bản in (dựng lại thì không mất) */}
             <style>{`[data-tm-xem] .tm-o { cursor: pointer; }${focus === null ? '' : `
 [data-tm-xem] .tm-o:not(:nth-child(${nth})) > * { visibility: hidden; }
-[data-tm-xem] .tm-o:nth-child(${nth}) { box-shadow: 0 0 0 1.2mm ${locked ? '#0284c7' : '#7dd3fc'}; }`}`}</style>
+[data-tm-xem] .tm-o:nth-child(${nth}) { box-shadow: 0 0 0 1.2mm ${locked ? '#0284c7' : '#7dd3fc'}; }
+[data-tm-xem] .tm-o > .tm-stt { visibility: visible; }`}`}</style>
             <div className="mx-auto overflow-hidden rounded-[6px] bg-white shadow-[0_1px_4px_rgba(15,23,42,0.18)] ring-1 ring-slate-200"
                 style={{ width: pageWidth * scale, height: grid.pageH * MM * scale }}
                 // Chuột ở khe giữa hai ô thì giữ ô vừa rê, kẻo các mã hiện lại rồi ẩn đi liên tục
@@ -443,7 +446,7 @@ export default function TaoMaView({ active }: { active: boolean }): React.JSX.El
                         </div>
                         <div className="pt-2">
                             {pages.length > 0 ? (
-                                <PagePreview page={pages[shownPage]} settings={settings} focus={focus} locked={pick !== null} onHover={setHovered}
+                                <PagePreview page={pages[shownPage]} orders={pages[shownPage].map(item => items.indexOf(item) + 1)} settings={settings} focus={focus} locked={pick !== null} onHover={setHovered}
                                     onPick={index => {
                                         const global = shownPage * settings.perPage + index;
                                         pickAt(global === pick ? null : global);

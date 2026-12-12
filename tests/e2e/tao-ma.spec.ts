@@ -67,6 +67,7 @@ test('Tạo mã: nhập mã có tiêu đề, dán nhiều dòng, QR và mã vạ
   expect(await evalInPrintDoc<number>(s, `document.querySelectorAll('.tm-trang').length`)).toBe(3);
   expect(await evalInPrintDoc<number>(s, `document.querySelectorAll('.tm-o').length`)).toBe(9);
   expect(await evalInPrintDoc<number>(s, `document.querySelectorAll('.tm-qr svg').length`)).toBe(9);
+  expect(await evalInPrintDoc<number>(s, `document.querySelectorAll('.tm-stt').length`)).toBe(0);
   await closePreview(win);
 
   // Ảnh từng mã: mỗi mã một ảnh (không lặp theo số bản), đánh số theo dòng, bỏ dòng lỗi
@@ -121,6 +122,9 @@ test('Tạo mã: rê chuột vào mã nào chỉ hiện mã đó, bấm chọn m
   const shown = () => cells.evaluateAll(list => list.map(cell => getComputedStyle(cell.querySelector('.tm-ma')!).visibility === 'visible'));
   const away = () => win.getByRole('button', { name: 'Nhập nhiều dòng' }).hover();
   await expect.poll(shown).toEqual([true, true, true, true]);
+  // Số thứ tự ở góc mỗi mã là số dòng trong danh sách, chỉ có ở xem trước
+  await expect(cells.getByTestId('so-thu-tu')).toHaveText(['1', '2', '3', '4']);
+  await win.getByTestId('trang-xem-truoc').screenshot({ path: 'tests/output/tao-ma-so-thu-tu.png' });
 
   // Rê chuột: chỉ hiện mã đang rê; chuột ra ngoài thì hiện lại tất cả
   await cells.nth(2).hover();
@@ -133,6 +137,8 @@ test('Tạo mã: rê chuột vào mã nào chỉ hiện mã đó, bấm chọn m
   await expect(win.getByTestId('ma-dang-chon')).toContainText('Đang chọn mã 2/5');
   await away();
   await expect.poll(shown).toEqual([false, true, false, false]);
+  // Mã khác ẩn nhưng số thứ tự vẫn hiện để biết ô nào là dòng nào
+  expect(await cells.getByTestId('so-thu-tu').evaluateAll(list => list.map(el => getComputedStyle(el).visibility))).toEqual(Array(4).fill('visible'));
 
   // Mũi tên xuống sang mã sau, hết trang thì sang trang sau; ở mã cuối thì đứng yên
   await win.keyboard.press('ArrowDown');

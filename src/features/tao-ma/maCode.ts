@@ -294,7 +294,7 @@ export const pageCss = (settings: PageSettings, grid: Grid): string => {
 .tm-trang:last-child { break-after: auto; page-break-after: auto; }
 /* Bộ chọn phông của app ép phông cho mọi thẻ div bằng !important: trang mã giữ phông của bản in */
 .tm-trang, .tm-trang * { font-family: 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif !important; }
-.tm-o { display: flex; flex-direction: column; align-items: center; gap: ${round(pad * 0.5)}mm; min-width: 0; min-height: 0; box-sizing: border-box;
+.tm-o { position: relative; display: flex; flex-direction: column; align-items: center; gap: ${round(pad * 0.5)}mm; min-width: 0; min-height: 0; box-sizing: border-box;
   padding: ${pad}mm; border-radius: 2mm; ${settings.cutLines ? 'border: 0.3mm dashed #9ca3af;' : 'border: 0.3mm solid transparent;'} }
 .tm-td { width: 100%; font-weight: 700; font-size: ${title}mm; line-height: 1.15; text-align: center; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
@@ -306,11 +306,16 @@ export const pageCss = (settings: PageSettings, grid: Grid): string => {
 .tm-nd { width: 100%; font-weight: 400; font-size: ${text}mm; line-height: 1.2; text-align: center; overflow-wrap: anywhere; flex: none;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tm-loi { font-size: ${text}mm; color: #b91c1c; text-align: center; }
+/* Số thứ tự chỉ có ở xem trước trong app (bản in, ảnh không truyền số), in ra cũng ẩn cho chắc */
+.tm-stt { position: absolute; right: 1mm; bottom: 1mm; min-width: ${round(text * 1.6)}mm; padding: 0 ${round(text * 0.3)}mm; box-sizing: border-box;
+  font-size: ${text}mm; line-height: ${round(text * 1.5)}mm; font-weight: 700; text-align: center; color: #0369a1;
+  background: #e0f2fe; border: 0.3mm solid #7dd3fc; border-radius: 1mm; pointer-events: none; }
+@media print { .tm-stt { display: none !important; } }
 `;
 };
 
 /** Một ô mã: tiêu đề, mã (QR, mã vạch hoặc cả hai), nội dung */
-export const cellHtml = (item: Pick<CodeItem, 'title' | 'content'>, settings: PageSettings): string => {
+export const cellHtml = (item: Pick<CodeItem, 'title' | 'content'>, settings: PageSettings, order?: number): string => {
     const content = item.content.trim();
     const problem = itemProblem(item, settings.kind);
     const title = item.title.trim() ? `<div class="tm-td">${escapeHtml(item.title.trim())}</div>` : '';
@@ -318,12 +323,14 @@ export const cellHtml = (item: Pick<CodeItem, 'title' | 'content'>, settings: Pa
         ? `<div class="tm-loi">${escapeHtml(problem)}</div>`
         : `${settings.kind !== 'barcode' ? `<div class="tm-qr">${qrSvg(content)}</div>` : ''}${settings.kind !== 'qr' ? `<div class="tm-vach">${barcodeSvg(content)}</div>` : ''}`;
     const text = settings.showText ? `<div class="tm-nd">${escapeHtml(content)}</div>` : '';
-    return `<div class="tm-o">${title}<div class="tm-ma">${codes}</div>${text}</div>`;
+    const stt = order === undefined ? '' : `<span class="tm-stt" data-testid="so-thu-tu">${order}</span>`;
+    return `<div class="tm-o">${title}<div class="tm-ma">${codes}</div>${text}${stt}</div>`;
 };
 
-export const pageHtml = (page: Pick<CodeItem, 'title' | 'content'>[], settings: PageSettings): string =>
+/** `orders`: số thứ tự (số dòng trong danh sách) ghi ở góc mỗi ô, chỉ xem trước trong app truyền vào; bản in và ảnh không có */
+export const pageHtml = (page: Pick<CodeItem, 'title' | 'content'>[], settings: PageSettings, orders?: number[]): string =>
     // print-page: màn in đếm số trang theo lớp này
-    `<div class="tm-trang print-page">${page.map(item => cellHtml(item, settings)).join('')}</div>`;
+    `<div class="tm-trang print-page">${page.map((item, i) => cellHtml(item, settings, orders?.[i])).join('')}</div>`;
 
 /** Tài liệu in đầy đủ: mỗi trang A4 một lưới mã */
 export const printDocument = (items: CodeItem[], settings: PageSettings, title: string): string => {
