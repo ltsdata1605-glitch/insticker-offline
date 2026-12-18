@@ -61,7 +61,7 @@ Những file đã thay hoặc sửa:
 
 ## Bật tắt tab (dành cho người quản lý)
 
-- Bấm 7 lần liên tiếp vào logo (mỗi lần cách nhau dưới 1,5 giây), nhập mật khẩu để mở bảng bật tắt các tab Giá Sốc, Giờ Vàng, Sticker, Phiếu, Event và các chức năng Kiểm hàng, Nhắc việc (tắt Nhắc việc thì app không nhắc nữa). Tab Event mặc định tắt; luôn phải còn ít nhất một tab. Chỉ còn một chức năng bật thì thanh bên trái ẩn đi. Mật khẩu mặc định `12345`, đổi được ngay trong bảng.
+- Bấm 7 lần liên tiếp vào logo (mỗi lần cách nhau dưới 1,5 giây), nhập mật khẩu để mở bảng bật tắt các tab Giá Sốc, Giờ Vàng, Sticker, Phiếu, Combo, Event và các chức năng Kiểm hàng, Nhắc việc (tắt Nhắc việc thì app không nhắc nữa). Tab Event mặc định tắt; luôn phải còn ít nhất một tab. Chỉ còn một chức năng bật thì thanh bên trái ẩn đi. Mật khẩu mặc định `12345`, đổi được ngay trong bảng.
 - Mã ở `src/features/sticker-event/tabAccess.ts` và `TabAccessDialog.tsx`. Tab bị tắt và mật khẩu (chỉ lưu dạng băm SHA-256 có muối) nằm trong localStorage, tức thư mục dữ liệu của app. Hai mục này cố ý không có trong file sao lưu, nên khôi phục file sao lưu không mở lại được tab.
 - Quên mật khẩu thì không lấy lại được. Chỉ xoá app thôi chưa đủ vì dữ liệu nằm riêng trong hồ sơ người dùng: phải xoá cả thư mục dữ liệu (Mac: `~/Library/Application Support/In Sticker`, Windows: `%APPDATA%\In Sticker`; app đã đổi tên thành Tools nhưng vẫn giữ thư mục này) rồi cài lại. Thao tác này xoá luôn bảng giá, danh sách và lịch sử; khôi phục lại bằng file sao lưu nếu có. Mật khẩu về `12345`, các tab về mặc định (Event tắt).
 - Cố ý không ghi vào HUONG_DAN_SU_DUNG.md để nhân viên không biết cách mở.

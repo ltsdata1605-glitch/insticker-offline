@@ -68,8 +68,8 @@ test('Thanh chọn chế độ: bấm và rê chuột vào nút ở hai đầu k
   const s = await openApp();
   const { win } = s;
   const header = win.locator('#global-header-actions');
-  // Tab Event mặc định tắt nên nút cuối thanh là Phiếu
-  for (const [name, corner] of [['Giá Sốc', 'borderTopLeftRadius'], ['Phiếu', 'borderTopRightRadius']] as const) {
+  // Tab Event mặc định tắt nên nút cuối thanh là Combo
+  for (const [name, corner] of [['Giá Sốc', 'borderTopLeftRadius'], ['Combo', 'borderTopRightRadius']] as const) {
     const button = header.getByRole('button', { name, exact: true });
     await button.click();
     await button.hover();

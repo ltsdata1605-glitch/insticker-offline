@@ -282,7 +282,7 @@ test('Tắt Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã và In nhãn th
 
   panel = await openPanel();
   await panel.getByRole('switch', { name: 'Kiểm hàng' }).click();
-  for (const name of ['Giá Sốc', 'Giờ Vàng', 'Sticker', 'Phiếu']) await panel.getByRole('switch', { name }).click();
+  for (const name of ['Giá Sốc', 'Giờ Vàng', 'Sticker', 'Phiếu', 'Combo']) await panel.getByRole('switch', { name }).click();
   await panel.getByRole('button', { name: /Đóng/ }).first().click();
   // Chỉ còn một chức năng thì không cần thanh bên trái, mở thẳng Kiểm hàng
   await expect(rail(win)).toHaveCount(0);

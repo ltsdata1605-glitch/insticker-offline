@@ -5,7 +5,7 @@ import { chooseMode, newDirs, openApp } from './helpers';
 /** Bấm 7 lần vào logo, nhập mật khẩu (mặc định 12345) để bật tắt các tab. Event mặc định tắt; luôn còn ít nhất một tab. */
 const modeNames = async (win: Page) => (await win.locator('#global-header-actions').getByRole('button').allInnerTexts())
   .map((text) => text.trim())
-  .filter((text) => ['Giá Sốc', 'Giờ Vàng', 'Sticker', 'Phiếu', 'Event'].includes(text));
+  .filter((text) => ['Giá Sốc', 'Giờ Vàng', 'Sticker', 'Phiếu', 'Combo', 'Event'].includes(text));
 const passwordDialog = (win: Page) => win.getByRole('dialog', { name: 'Nhập mật khẩu' });
 const panel = (win: Page) => win.getByRole('dialog', { name: 'Bật tắt các tab' });
 const clickLogo = async (win: Page, times: number) => {
@@ -22,7 +22,7 @@ test('Event mặc định tắt; bấm 7 lần vào logo, nhập mật khẩu đ
   const dirs = newDirs();
   let s = await openApp(dirs);
   let { win } = s;
-  expect(await modeNames(win)).toEqual(['Giá Sốc', 'Giờ Vàng', 'Sticker', 'Phiếu']);
+  expect(await modeNames(win)).toEqual(['Giá Sốc', 'Giờ Vàng', 'Sticker', 'Phiếu', 'Combo']);
   await chooseMode(win, 'Giá Sốc');
 
   // Bấm 6 lần, hay nghỉ lâu giữa chừng, thì chưa mở
@@ -46,7 +46,7 @@ test('Event mặc định tắt; bấm 7 lần vào logo, nhập mật khẩu đ
   // Tắt Giá Sốc khi đang mở Giá Sốc: chuyển sang Giờ Vàng
   await tabSwitch(win, 'Giá Sốc').click();
   await expect(tabSwitch(win, 'Giá Sốc')).toHaveAttribute('aria-checked', 'false');
-  expect(await modeNames(win)).toEqual(['Giờ Vàng', 'Sticker', 'Phiếu']);
+  expect(await modeNames(win)).toEqual(['Giờ Vàng', 'Sticker', 'Phiếu', 'Combo']);
   await expect(win.locator('#print-section .sub-header')).toBeVisible();
 
   // Còn mỗi một tab thì không tắt được tab đó. Kiểm hàng, Kiểm quỹ, Nhắc việc và Tạo mã cũng tính là tab nên tắt trước.
@@ -55,7 +55,7 @@ test('Event mặc định tắt; bấm 7 lần vào logo, nhập mật khẩu đ
   await tabSwitch(win, 'Nhắc việc').click();
   await tabSwitch(win, 'Tạo mã').click();
   await tabSwitch(win, 'In nhãn').click();
-  for (const name of ['Giờ Vàng', 'Sticker']) await tabSwitch(win, name).click();
+  for (const name of ['Giờ Vàng', 'Sticker', 'Combo']) await tabSwitch(win, name).click();
   expect(await modeNames(win)).toEqual(['Phiếu']);
   await expect(tabSwitch(win, 'Phiếu')).toBeDisabled();
 

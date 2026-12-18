@@ -44,7 +44,7 @@ const STICKER_HISTORY_KEY = 'stickerPrintHistory';
 const STICKER_SAVED_LISTS_KEY = 'stickerSavedLists';
 const STICKER_LAST_SUB_KEY = 'sticker_last_sub';
 // 'sticker' là tab Sticker in từ file mẫu, 'event' là tab Event (trước đây tên là Sticker) in từ bảng giá ERP
-const STICKER_SUBS = ['draw', 'gia-soc', 'gio-vang', 'sticker', 'event'];
+const STICKER_SUBS = ['draw', 'gia-soc', 'gio-vang', 'sticker', 'combo', 'event'];
 function readLastStickerSub(): string {
     try {
         const v = localStorage.getItem(STICKER_LAST_SUB_KEY);
@@ -133,7 +133,7 @@ export const DEFAULT_DRAW_HISTORY_ENTRY: PrintHistoryEntry = {
 export function useStickerPrinterData() {
     // 'sticker': Giá Sốc, Giờ Vàng, Phiếu; 'tag': tab Sticker, cùng màn và danh sách với Giá Sốc nhưng in ra tem giá theo
     // kiểu và bố cục chọn lúc in; 'event': tab Event in từ bảng giá
-    const [stickerMode, setStickerMode] = useState<'sticker' | 'event' | 'tag'>('sticker');
+    const [stickerMode, setStickerMode] = useState<'sticker' | 'event' | 'tag' | 'combo'>('sticker');
     const [eventEverOpened, setEventEverOpened] = useState(false);
     // Tem đang chờ chọn kiểu và bố cục in ở tab Sticker; onPrinted ghi lịch sử in khi đã mở màn xem trước
     const [tagPrint, setTagPrint] = useState<{ products: Product[]; onPrinted: () => void } | null>(null);
@@ -404,6 +404,8 @@ export function useStickerPrinterData() {
             setStickerType('draw');
             setBgImage(prev => isValidBgImageForType('draw', prev) ? prev : DRAW_DMX_DEFAULT_BG);
             setActiveField('drawContentBottomLeft');
+        } else if (sub === 'combo') {
+            setStickerMode('combo');
         } else if (sub === 'event') {
             setStickerMode('event');
             setEventEverOpened(true);

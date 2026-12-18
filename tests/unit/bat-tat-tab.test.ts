@@ -14,8 +14,9 @@ describe('Tab đang mở bị tắt', () => {
     expect(resolveVisibleSub('gio-vang', ['gia-soc', 'gio-vang'])).toBe('sticker');
   });
 
-  it('tắt cả bốn tab thì về Event', () => {
-    expect(resolveVisibleSub('sticker', ['gia-soc', 'gio-vang', 'sticker', 'draw'])).toBe('event');
+  it('tắt bốn tab đầu thì về Combo, tắt cả Combo thì về Event', () => {
+    expect(resolveVisibleSub('sticker', ['gia-soc', 'gio-vang', 'sticker', 'draw'])).toBe('combo');
+    expect(resolveVisibleSub('sticker', ['gia-soc', 'gio-vang', 'sticker', 'draw', 'combo'])).toBe('event');
   });
 });
 
@@ -42,13 +43,13 @@ describe('Danh sách tab tắt đã lưu', () => {
   });
 
   it('không bao giờ tắt hết: còn lại Giá Sốc', () => {
-    expect(normalizeHiddenTabs(['gia-soc', 'gio-vang', 'sticker', 'draw', 'event', 'kiem-hang', 'kiem-quy', 'nhac-viec', 'tao-ma', 'in-nhan']))
-      .toEqual(['gio-vang', 'sticker', 'draw', 'event', 'kiem-hang', 'kiem-quy', 'nhac-viec', 'tao-ma', 'in-nhan']);
+    expect(normalizeHiddenTabs(['gia-soc', 'gio-vang', 'sticker', 'draw', 'combo', 'event', 'kiem-hang', 'kiem-quy', 'nhac-viec', 'tao-ma', 'in-nhan']))
+      .toEqual(['gio-vang', 'sticker', 'draw', 'combo', 'event', 'kiem-hang', 'kiem-quy', 'nhac-viec', 'tao-ma', 'in-nhan']);
   });
 
   it('tắt hết các tab In sticker vẫn được khi còn Kiểm hàng', () => {
-    const hidden = normalizeHiddenTabs(['gia-soc', 'gio-vang', 'sticker', 'draw', 'event']);
-    expect(hidden).toEqual(['gia-soc', 'gio-vang', 'sticker', 'draw', 'event']);
+    const hidden = normalizeHiddenTabs(['gia-soc', 'gio-vang', 'sticker', 'draw', 'combo', 'event']);
+    expect(hidden).toEqual(['gia-soc', 'gio-vang', 'sticker', 'draw', 'combo', 'event']);
     expect(isStickerModuleVisible(hidden)).toBe(false);
     expect(isStickerModuleVisible(['event'])).toBe(true);
   });

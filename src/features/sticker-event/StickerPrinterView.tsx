@@ -21,6 +21,7 @@ import { useActiveTab } from '../../contexts/LayoutContext';
 import ErrorBoundary from '../../components/shared/ui/ErrorBoundary';
 
 import StickerEventApp from './StickerEventApp';
+import ComboView from '../combo/ComboView';
 import SaveListModal from './SaveListModal';
 
 export default function StickerPrinterView() {
@@ -121,6 +122,10 @@ export default function StickerPrinterView() {
             : t));
     };
     const isTagMode = stickerMode === 'tag';
+    const [comboOpened, setComboOpened] = useState(false);
+    useEffect(() => {
+        if (stickerMode === 'combo') setComboOpened(true);
+    }, [stickerMode]);
     // Đang mở Kiểm hàng thì màn này vẫn giữ trạng thái nhưng không được đặt nút lên thanh trên
     const moduleActive = useActiveTab().activeTab === 'tools-print-sticker';
     const tag = useTagPrintSettings(isTagMode);
@@ -134,7 +139,7 @@ export default function StickerPrinterView() {
 
     // Tab đang mở vừa bị tắt trong bảng bật tắt tab: chuyển sang tab còn bật
     const hiddenTabs = useHiddenTabs();
-    const currentSub = stickerMode === 'event' ? 'event' : isTagMode ? 'sticker'
+    const currentSub = stickerMode === 'event' ? 'event' : stickerMode === 'combo' ? 'combo' : isTagMode ? 'sticker'
         : stickerType === 'gia_soc' ? 'gia-soc' : stickerType === 'gio_vang' ? 'gio-vang' : 'draw';
     useEffect(() => {
         if ((hiddenTabs as readonly string[]).includes(currentSub)) applySubTab(currentSub);
@@ -172,6 +177,10 @@ export default function StickerPrinterView() {
                     applySubTab('event');
                     updateSubQueryParam('event');
                 }}
+                onSelectCombo={() => {
+                    applySubTab('combo');
+                    updateSubQueryParam('combo');
+                }}
                 onSelectTag={() => {
                     applySubTab('sticker');
                     updateSubQueryParam('sticker');
@@ -186,6 +195,15 @@ export default function StickerPrinterView() {
                 <div className={`absolute inset-0 z-10 w-full h-full overflow-y-auto transition-opacity duration-200 ${stickerMode === 'event' ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none invisible'}`}>
                     <ErrorBoundary name="Event">
                         <StickerEventApp isActive={stickerMode === 'event' && moduleActive} />
+                    </ErrorBoundary>
+                </div>
+            )}
+
+            {/* Tab Combo: mở lần đầu mới dựng, sau đó giữ nguyên trạng thái như lớp Event */}
+            {(comboOpened || stickerMode === 'combo') && (
+                <div data-testid="combo-layer" className={`absolute inset-0 z-10 w-full h-full ${stickerMode === 'combo' ? '' : 'invisible pointer-events-none'}`}>
+                    <ErrorBoundary name="Combo">
+                        <ComboView />
                     </ErrorBoundary>
                 </div>
             )}

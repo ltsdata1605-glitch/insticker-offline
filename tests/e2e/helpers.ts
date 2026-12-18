@@ -135,7 +135,7 @@ export const openApp = async (dirs: Dirs = newDirs(), extraArgs: string[] = [], 
 };
 
 /** 'Sticker' là tab soạn như Giá Sốc nhưng in tem giá theo bố cục chọn lúc in, 'Event' là tab in từ bảng giá ERP (trước bản 1.2.0 tên là Sticker). */
-export const chooseMode = async (win: Page, name: 'Giá Sốc' | 'Giờ Vàng' | 'Phiếu' | 'Sticker' | 'Event') => {
+export const chooseMode = async (win: Page, name: 'Giá Sốc' | 'Giờ Vàng' | 'Phiếu' | 'Sticker' | 'Combo' | 'Event') => {
   const bar = win.locator('#global-header-actions');
   await bar.getByRole('button').first().waitFor();
   // Tab Event mặc định tắt (bật trong bảng bấm 7 lần vào logo). Bài test cần Event thì bật sẵn mọi tab rồi tải lại trang.

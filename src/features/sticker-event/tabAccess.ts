@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Bật tắt các tab Giá Sốc, Giờ Vàng, Sticker, Phiếu, Event của In sticker và các chức năng Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn. Tab Event mặc định tắt;
+ * Bật tắt các tab Giá Sốc, Giờ Vàng, Sticker, Phiếu, Combo, Event của In sticker và các chức năng Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn. Tab Event mặc định tắt;
  * luôn phải còn ít nhất một tab. Tắt hết các tab In sticker thì thanh bên trái chỉ còn Kiểm hàng. Bảng điều khiển mở bằng cách
  * bấm 7 lần vào logo rồi nhập mật khẩu, mặc định 12345.
  *
@@ -9,13 +9,14 @@ import { useSyncExternalStore } from 'react';
  * không đổi được tab hay mật khẩu. Mật khẩu chỉ lưu dạng băm nên không có cách đọc lại; quên thì phải xoá app cùng dữ liệu
  * của app rồi cài lại, khi đó mật khẩu và các tab về mặc định.
  */
-export type LockableTab = 'gia-soc' | 'gio-vang' | 'sticker' | 'draw' | 'event' | 'kiem-hang' | 'nhac-viec' | 'tao-ma' | 'kiem-quy' | 'in-nhan';
+export type LockableTab = 'gia-soc' | 'gio-vang' | 'sticker' | 'draw' | 'combo' | 'event' | 'kiem-hang' | 'nhac-viec' | 'tao-ma' | 'kiem-quy' | 'in-nhan';
 
 export const LOCKABLE_TABS: readonly { id: LockableTab; label: string }[] = [
     { id: 'gia-soc', label: 'Giá Sốc' },
     { id: 'gio-vang', label: 'Giờ Vàng' },
     { id: 'sticker', label: 'Sticker' },
     { id: 'draw', label: 'Phiếu' },
+    { id: 'combo', label: 'Combo' },
     { id: 'event', label: 'Event' },
     { id: 'kiem-hang', label: 'Kiểm hàng' },
     { id: 'kiem-quy', label: 'Kiểm quỹ' },
@@ -25,7 +26,7 @@ export const LOCKABLE_TABS: readonly { id: LockableTab; label: string }[] = [
 ];
 
 /** Các tab thuộc In sticker. Tắt hết các tab này thì ẩn In sticker khỏi thanh bên trái. */
-export const STICKER_TABS: readonly LockableTab[] = ['gia-soc', 'gio-vang', 'sticker', 'draw', 'event'];
+export const STICKER_TABS: readonly LockableTab[] = ['gia-soc', 'gio-vang', 'sticker', 'draw', 'combo', 'event'];
 
 export const isStickerModuleVisible = (hiddenTabs: readonly string[]): boolean => STICKER_TABS.some(id => !hiddenTabs.includes(id));
 
@@ -39,7 +40,7 @@ const HIDDEN_KEY = 'tabAccess.hidden';
 const PASSWORD_KEY = 'tabAccess.password';
 
 /** Thứ tự tab trên thanh chọn. Tab đang mở bị tắt thì chuyển sang tab bật đầu tiên. */
-const SUB_ORDER = ['gia-soc', 'gio-vang', 'sticker', 'draw', 'event'];
+const SUB_ORDER = ['gia-soc', 'gio-vang', 'sticker', 'draw', 'combo', 'event'];
 
 export const resolveVisibleSub = (sub: string, hiddenTabs: readonly string[]): string =>
     hiddenTabs.includes(sub) ? (SUB_ORDER.find(id => !hiddenTabs.includes(id)) ?? sub) : sub;

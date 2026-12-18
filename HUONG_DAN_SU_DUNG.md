@@ -12,9 +12,9 @@ Dùng và in không cần mạng, không cần đăng nhập. App chỉ vào m�
 
 ## Năm chức năng
 
-Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nhắc việc** (nhắc việc có chuông, checklist và báo cáo), **Kiểm quỹ** (đếm tiền theo mệnh giá, đối chiếu sổ, lưu lịch sử), **Kiểm hàng** (đối chiếu hàng nhận với file phiếu chuyển kho), **Tạo mã** (mã QR, mã vạch có tiêu đề, in nhiều mã trên một trang), **In nhãn** (tem Tomy A5 tròn 117, vuông 105) và **In sticker** (năm chế độ bên dưới). Mở app là vào **Nhắc việc**. Tiêu đề và icon trên thanh trên cùng đổi theo chức năng đang mở. Chuyển qua lại không mất việc đang làm dở ở chức năng kia. Số đỏ trên biểu tượng Nhắc việc là số việc đang quá hạn.
+Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nhắc việc** (nhắc việc có chuông, checklist và báo cáo), **Kiểm quỹ** (đếm tiền theo mệnh giá, đối chiếu sổ, lưu lịch sử), **Kiểm hàng** (đối chiếu hàng nhận với file phiếu chuyển kho), **Tạo mã** (mã QR, mã vạch có tiêu đề, in nhiều mã trên một trang), **In nhãn** (tem Tomy A5 tròn 117, vuông 105) và **In sticker** (sáu chế độ bên dưới). Mở app là vào **Nhắc việc**. Tiêu đề và icon trên thanh trên cùng đổi theo chức năng đang mở. Chuyển qua lại không mất việc đang làm dở ở chức năng kia. Số đỏ trên biểu tượng Nhắc việc là số việc đang quá hạn.
 
-## Năm chế độ
+## Sáu chế độ
 
 | Tab | Dùng để | Nguồn dữ liệu |
 |---|---|---|
@@ -22,6 +22,7 @@ Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nh�
 | **Giờ Vàng** | Tem A4 giờ vàng, có thời gian và số suất | Như Giá Sốc |
 | **Sticker** | Tem giá như Event, chọn kiểu tem và bố cục (1 đến 24 tem mỗi trang hoặc máy in bill K80) lúc bấm in | Như Giá Sốc, dùng chung danh sách với Giá Sốc |
 | **Phiếu** | Phiếu rút thăm, 4 phiếu mỗi trang, tự nhảy số | Gõ trực tiếp vào phiếu 1, các phiếu còn lại tự theo |
+| **Combo** | Bảng "COMBO GIÁ SỐC" A4 đứng, in trắng đen, mỗi combo một trang | File combo, hoặc gõ vào bảng sửa |
 | **Event** | Tem giá 1 đến 24 tem mỗi trang hoặc máy in bill K80 (trước bản 1.2.0 tab này tên là Sticker). Mặc định ẩn; nhờ người quản lý bật nếu cần | Bảng giá ERP mẫu 81, nhập tay, quét mã |
 
 ## In
@@ -33,6 +34,15 @@ Bấm in sẽ mở màn xem trước. App tự đặt khổ giấy, không lề 
 - **Lưu PDF:** lưu đủ tất cả các trang ra tệp PDF.
 
 Lô lớn như 4.000 phiếu cần vài chục giây để dựng. Khung xem trước chỉ hiện 3 trang đầu cho nhanh, còn bản in và PDF vẫn đủ trang.
+
+## Tab Combo: bảng combo giá sốc
+
+Mỗi combo in một trang A4 đứng, trắng đen. Trang gồm danh sách sản phẩm (mã QR, tên, giá niêm yết, giá giảm), dòng khuyến mãi, thời gian áp dụng và ba dòng tổng: tổng giá niêm yết, giá giảm, tiết kiệm. App tự cộng tổng và tính phần trăm giảm.
+
+- **Mẫu 1 đến Mẫu 4:** băng rôn đen có tem tròn, flash sale sọc chéo, voucher có cuống phiếu, tối giản. Tiêu đề sửa được ở ô Tiêu đề.
+- **Mã QR, Khuyến mãi, Thời gian:** ba công tắc bật tắt phần đó trên bảng. Mã QR dựng từ cột Code, quét ra đúng mã sản phẩm.
+- **File mẫu, Nhập file, Xuất file:** cột theo thứ tự Code | Tên sản phẩm | Giá gốc | Giá giảm | Khuyến mãi | Thời gian áp dụng. Mỗi combo là một nhóm dòng liền nhau, hai combo cách nhau một dòng trống. Khuyến mãi và thời gian chỉ cần ghi ở dòng đầu mỗi combo. Xuất file ra đúng định dạng này để sửa rồi nhập lại.
+- Mỗi combo tối đa 10 sản phẩm; bảng luôn có ít nhất 4 dòng, thiếu thì để dòng trống viết tay. Bỏ dấu tick ở danh sách combo thì combo đó không in.
 
 ## Tab Sticker: tem giá, chọn kiểu và bố cục
 
