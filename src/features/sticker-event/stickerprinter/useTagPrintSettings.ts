@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getSetting, saveSetting } from '../services/dbService';
 import { DEFAULT_PRINT_SETTINGS, STICKER_STYLES, restorePrintSettings } from '../services/printService';
 import type { PrintSettings } from '../services/printService';
@@ -20,6 +20,9 @@ export function useTagPrintSettings(active: boolean) {
     const [saved, setSaved] = useState<PrintSettings>(DEFAULT_PRINT_SETTINGS);
     const [employeeName, setEmployeeNameState] = useState('');
     const [tagStyle, setTagStyle] = useState<PrintSettings['stickerStyle']>(DEFAULT_STICKER_TAG_STYLE);
+    // Cài đặt đọc từ ổ đĩa về sau khi người dùng đã chọn (máy chậm) không được ghi đè lựa chọn vừa chọn
+    const chosen = useRef<Partial<PrintSettings>>({});
+    const styleChosen = useRef(false);
 
     useEffect(() => {
         if (!active) return;
@@ -30,14 +33,15 @@ export function useTagPrintSettings(active: boolean) {
             getSetting<string>(STICKER_TAG_STYLE_KEY).catch(() => null),
         ]).then(([settings, name, style]) => {
             if (!alive) return;
-            setSaved(restorePrintSettings(settings));
-            setTagStyle(tagStyleOf(style));
+            setSaved({ ...restorePrintSettings(settings), ...chosen.current });
+            if (!styleChosen.current) setTagStyle(tagStyleOf(style));
             setEmployeeNameState(typeof name === 'string' ? name : '');
         });
         return () => { alive = false; };
     }, [active]);
 
     const update = useCallback((patch: Partial<PrintSettings>) => {
+        chosen.current = { ...chosen.current, ...patch };
         setSaved((current) => {
             const next = { ...current, ...patch };
             saveSetting('printSettings', next).catch(() => {});
@@ -59,6 +63,7 @@ export function useTagPrintSettings(active: boolean) {
         employeeName,
         setEmployeeName,
         setStickerStyle: useCallback((stickerStyle: PrintSettings['stickerStyle']) => {
+            styleChosen.current = true;
             setTagStyle(stickerStyle);
             saveSetting(STICKER_TAG_STYLE_KEY, stickerStyle).catch(() => {});
         }, []),
