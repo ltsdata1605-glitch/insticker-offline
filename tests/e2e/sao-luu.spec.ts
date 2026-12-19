@@ -12,7 +12,7 @@ test('Sao lưu ở máy này, khôi phục ở máy khác: đủ danh sách, b�
     ['QUẠT', 'A1', 'Quạt A', '5490000', '3490000', 'KM'],
     ['NỒI', 'A2', 'Nồi B', '1290000', '990000', 'KM'],
   ]);
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(file);
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(file);
   await expect(win.getByText('Số lượng: 2')).toBeVisible();
   await win.waitForTimeout(2500); // chờ app lưu trạng thái xuống máy (trễ 500 ms, chậm hơn khi máy bận)
 

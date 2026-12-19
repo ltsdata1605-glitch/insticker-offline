@@ -20,6 +20,9 @@ test('Tab Sticker: đứng trước Phiếu, xem trước là tem giá theo ki�
   expect(modes.map((text) => text.trim()).filter((text) => ['Giá Sốc', 'Giờ Vàng', 'Sticker', 'Phiếu', 'Event'].includes(text)))
     .toEqual(['Giá Sốc', 'Giờ Vàng', 'Sticker', 'Phiếu']);
   await chooseMode(win, 'Sticker');
+  // Chưa chọn kiểu lần nào thì tab Sticker mở Kiểu hiện đại; các bước sau dùng Kiểu có sẵn
+  await expect(tagPreview(win).getByRole('button', { name: 'Kiểu hiện đại' })).toHaveAttribute('aria-pressed', 'true');
+  await tagPreview(win).getByRole('button', { name: 'Kiểu có sẵn' }).click();
 
   // Không còn sticker nền Giá Sốc, chỉ có tem giá
   await expect(tagPreview(win)).toBeVisible();
@@ -109,9 +112,10 @@ test('Tab Sticker: nhập file mẫu thành tem từng sản phẩm, in kiểu h
   let s = await openApp(dirs);
   let { win } = s;
   await chooseMode(win, 'Sticker');
+  await tagPreview(win).getByRole('button', { name: 'Kiểu có sẵn' }).click();
   await expect(win.getByText('File giá ĐSD - TBBM')).toHaveCount(0);
 
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau.xlsx', [
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau.xlsx', [
     ['TIÊU ĐỀ', 'CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI'],
     ['QUẠT', 'A1', 'Quạt điều hoà Daikiosan', '5490000', '3490000', 'Tặng quạt mini'],
     ['NỒI', 'A2', 'Nồi cơm Sharp', '1290000', '990000', ''],
@@ -152,12 +156,13 @@ test('Tab Sticker: nhập file bảng giá ERP của tab Event thì mọi sản 
   const s = await openApp(dirs);
   const { win } = s;
   await chooseMode(win, 'Sticker');
+  await tagPreview(win).getByRole('button', { name: 'Kiểu có sẵn' }).click();
   // Chưa có sticker thì chưa có ô tìm
   await expect(win.getByLabel('Tìm sticker trong danh sách')).toHaveCount(0);
 
   const erpRow = (msp: string, name: string, goc: string, giam: string, km = '') =>
     rowWith({ 0: name, 1: '', 4: goc, 5: giam, 7: km, 30: 'Ngày in: 04/11/2026', 31: '40A', 32: msp });
-  const input = win.locator('label:has-text("Nhập file mẫu") input[type="file"]');
+  const input = win.locator('label:has-text("Nhập file") input[type="file"]');
   await input.setInputFiles(writeWorkbook(dirs, 'gia-dsd.xlsx', [
     ['BẢNG GIÁ SẢN PHẨM'],
     erpRow('1751099000213', 'Máy giặt Aqua AW11-BP4657M B', '9490000', '3000000', 'DUY NHẤT CHỈ CÓ 1 SUẤT'),
@@ -221,12 +226,14 @@ test('Tab Sticker: nhập file bảng giá ERP của tab Event thì mọi sản 
   await expect(win.getByLabel('Giá mới (nghìn đồng)')).toHaveValue('1.790');
   await expect(win.getByTestId('sticker-thumbnail')).toHaveCount(4);
 
-  // Tab Giá Sốc không nhận file bảng giá: báo nhập ở tab Sticker, không thêm sticker lạ
+  // Tab Giá Sốc cũng nhận file bảng giá: mọi sản phẩm thành sticker Giá Sốc, dùng tiêu đề đang soạn, in được
   await chooseMode(win, 'Giá Sốc');
   await chooseSubTab(win, /Dữ liệu/);
-  await input.setInputFiles(writeWorkbook(dirs, 'gia-gs.xlsx', [erpRow('9', 'Quạt', '100000', '90000')]));
-  await expect(win.getByText('gia-gs.xlsx là file bảng giá ERP. Nhập ở tab Sticker để tạo sticker cho mọi sản phẩm.')).toBeVisible();
-  await expect(win.getByTestId('sticker-thumbnail')).toHaveCount(4);
+  await input.setInputFiles(writeWorkbook(dirs, 'gia-gs.xlsx', [erpRow('9', 'Quạt đứng Senko', '1000000', '790000')]));
+  await expect(win.getByText('Bảng giá: tạo 1 sticker', { exact: true })).toBeVisible();
+  await expect(win.getByTestId('sticker-thumbnail')).toHaveCount(5);
+  await expect(win.locator('#print-section .name')).toHaveText('Quạt đứng Senko');
+  await expect(win.locator('#print-section .extra2')).toContainText('790');
   await s.close();
 });
 
@@ -237,7 +244,7 @@ test('Tab Sticker: ô tick dưới mỗi ảnh và Chọn hết; tìm rồi tick
   await chooseMode(win, 'Sticker');
   const erpRow = (msp: string, name: string, goc: string, giam: string) =>
     rowWith({ 0: name, 1: '', 4: goc, 5: giam, 30: 'Ngày in: 04/11/2026', 31: '40A', 32: msp });
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'gia-chon.xlsx', [
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'gia-chon.xlsx', [
     ['BẢNG GIÁ SẢN PHẨM'],
     erpRow('1751099000213', 'Máy giặt Aqua AW11', '9490000', '3000000'),
     erpRow('3001002', 'Nồi chiên Sunhouse', '2900000', '2390000'),
@@ -307,6 +314,7 @@ test('Tab Sticker: bấm Thêm thì các ô để trống cho sticker sau; ô tr
   const s = await openApp();
   const { win } = s;
   await chooseMode(win, 'Sticker');
+  await tagPreview(win).getByRole('button', { name: 'Kiểu có sẵn' }).click();
   const add = tagPreview(win).getByRole('button', { name: 'Thêm', exact: true });
   const fields = ['Tên sản phẩm', 'Mã QR', 'Giá cũ', 'Giá mới (nghìn đồng)', 'Khuyến mãi'];
   const thumbnails = win.getByTestId('sticker-thumbnail');
@@ -370,6 +378,7 @@ test('Tab Sticker: xem trước đúng phông và cỡ chữ bản in; người 
   let s = await openApp(dirs);
   let { win } = s;
   await chooseMode(win, 'Sticker');
+  await tagPreview(win).getByRole('button', { name: 'Kiểu có sẵn' }).click();
   const render = () => tagPreview(win).getByTestId('tag-render');
 
   // Không lấy chất liệu của app: chữ dùng phông nét đậm như tài liệu in, tên dài vẫn một dòng, tem không tràn
@@ -649,5 +658,27 @@ test('Tab Sticker: khung xem trước to, mã QR trên tem đủ to và sắc n�
   const priceRow = await rowOf('Giá cũ');
   expect(priceRow).toBeGreaterThan(nameRow);
   expect([await rowOf('Giá mới (nghìn đồng)'), await rowOf('Khuyến mãi')]).toEqual([priceRow, priceRow]);
+  await s.close();
+});
+
+test('Tab Giờ Vàng nhập file bảng giá ERP: mọi sản phẩm thành sticker Giờ Vàng, giữ thời gian và số suất đang soạn, in được', async () => {
+  const dirs = newDirs();
+  const s = await openApp(dirs);
+  const { win } = s;
+  await chooseMode(win, 'Giờ Vàng');
+  const header = await win.locator('#print-section .header-text').innerText();
+  const erpRow = (msp: string, name: string, goc: string, giam: string) =>
+    rowWith({ 0: name, 1: '', 4: goc, 5: giam, 30: 'Ngày in: 04/11/2026', 31: '40A', 32: msp });
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'gia-gv.xlsx', [
+    erpRow('5001', 'Nồi cơm điện Toshiba', '2490000', '1690000'),
+    erpRow('5002', 'Bàn ủi Philips', '890000', '590000'),
+  ]));
+  await expect(win.getByText('Bảng giá: tạo 2 sticker')).toBeVisible();
+  await expect(win.getByTestId('sticker-thumbnail')).toHaveCount(2);
+  await expect(win.locator('#print-section .name')).toHaveText('Nồi cơm điện Toshiba');
+  await expect(win.locator('#print-section .header-text')).toHaveText(header);
+  await win.getByRole('button', { name: /Bấm để in|In đã chọn/ }).first().click();
+  await chooseStickersPerPage(win, 1);
+  expect(await printSummary(win)).toMatch(/Số trang \| 2/);
   await s.close();
 });

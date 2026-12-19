@@ -16,6 +16,9 @@ import {
 } from './comboModel';
 
 const STATE_KEY = 'comboState';
+/** Ô nhiều dòng: Enter xuống dòng, ô cao theo số dòng (2 đến 5). */
+const area = 'block w-full min-w-0 rounded-control border border-slate-200 bg-white px-2 py-1.5 text-[13px] leading-snug text-slate-900 resize-none focus:outline-none focus:border-rose-400';
+const rowsOf = (text: string | undefined) => Math.min(5, Math.max(2, (text ?? '').split('\n').length));
 const field = 'h-8 w-full min-w-0 rounded-control border border-slate-200 bg-white px-2 text-[13px] text-slate-900 focus:outline-none focus:border-rose-400';
 
 /** Bản xem trước: chính tài liệu in, đặt trong khung và thu nhỏ cho vừa cột. */
@@ -144,7 +147,7 @@ export default function ComboView() {
     const writeFile = async (list: Combo[], name: string) => {
         const XLSX = await import('xlsx');
         const sheet = XLSX.utils.aoa_to_sheet(comboRows(list));
-        sheet['!cols'] = [{ wch: 14 }, { wch: 36 }, { wch: 14 }, { wch: 14 }, { wch: 40 }, { wch: 26 }];
+        sheet['!cols'] = [{ wch: 11 }, { wch: 14 }, { wch: 36 }, { wch: 14 }, { wch: 14 }, { wch: 40 }, { wch: 26 }];
         const book = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(book, sheet, 'Combo');
         XLSX.writeFile(book, name);
@@ -232,7 +235,7 @@ export default function ComboView() {
                             onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void importFile(file); }} />
                     </div>
                     <p className="text-[12px] text-slate-500 -mt-2">
-                        Cột: Code | Tên sản phẩm | Giá gốc | Giá giảm | Khuyến mãi | Thời gian áp dụng. Mỗi combo là một nhóm dòng, cách nhau một dòng trống.
+                        Cột: STT combo | Code | Tên sản phẩm | Giá gốc | Giá giảm | Khuyến mãi | Thời gian áp dụng. Các dòng cùng STT combo là một combo.
                     </p>
 
                     {/* Danh sách combo */}
@@ -278,12 +281,12 @@ export default function ComboView() {
                             Thêm sản phẩm{items.length >= MAX_ITEMS ? ` (tối đa ${MAX_ITEMS})` : ''}
                         </Button>
                         <label className="block">
-                            <span className="text-[12px] font-semibold text-slate-600">Khuyến mãi</span>
-                            <input className={field} placeholder="Tặng gói bảo hành 2 năm, trả góp 0%" value={active?.promotion ?? ''} onChange={e => updateActive({ promotion: e.target.value })} />
+                            <span className="text-[12px] font-semibold text-slate-600">Khuyến mãi <span className="font-normal text-slate-400">· Enter để xuống dòng</span></span>
+                            <textarea className={area} rows={rowsOf(active?.promotion)} placeholder="Tặng gói bảo hành 2 năm, trả góp 0%" value={active?.promotion ?? ''} onChange={e => updateActive({ promotion: e.target.value })} />
                         </label>
                         <label className="block">
-                            <span className="text-[12px] font-semibold text-slate-600">Thời gian áp dụng</span>
-                            <input className={field} placeholder="19/12/2026 – 31/12/2026" value={active?.period ?? ''} onChange={e => updateActive({ period: e.target.value })} />
+                            <span className="text-[12px] font-semibold text-slate-600">Thời gian áp dụng <span className="font-normal text-slate-400">· Enter để xuống dòng</span></span>
+                            <textarea className={area} rows={rowsOf(active?.period)} placeholder="19/12/2026 – 31/12/2026" value={active?.period ?? ''} onChange={e => updateActive({ period: e.target.value })} />
                         </label>
                         {totals && (
                             <div className="grid grid-cols-3 gap-2 pt-1">

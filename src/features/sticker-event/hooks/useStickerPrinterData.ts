@@ -9,7 +9,7 @@ import { formatPriceChangePercent, normalizeTagQuantity } from '../utils/format'
 import { getHiddenTabs, resolveVisibleSub } from '../tabAccess';
 import type { Product } from '../types';
 import { resolvePagePrices, resolveQueuePage, tagQueueContext, generatePageHtml, isHistoryDuplicate, generateDrawPagesHtml, autoListName } from '../stickerprinter/pageHtmlUtils';
-import { parsePercentValue, downloadStickerTemplate, parseTemplateExcelData } from '../stickerprinter/excelParsers';
+import { parsePercentValue, downloadStickerTemplate, exportStickerList, parseTemplateExcelData } from '../stickerprinter/excelParsers';
 import { looksLikeErpPriceSheet, parseErpPriceRows } from '../services/erpPriceRows';
 import { mergeErpProductsIntoPages } from '../stickerprinter/erpStickerImport';
 import { getStickerPreviewStyles } from '../stickerprinter/stickerPreviewStyles';
@@ -869,6 +869,28 @@ export function useStickerPrinterData() {
 
     const downloadTemplate = () => downloadStickerTemplate(stickerType);
 
+    /** Xuất danh sách sticker ra file Excel cùng cột với file mẫu, nhập lại được. Danh sách trống thì xuất sticker đang soạn. */
+    const exportList = () => {
+        if (stickerType === 'draw') return;
+        const base = { stickerType, headerTextContent, subHeaderTextContent, footerTextContent };
+        const context = stickerMode === 'tag' ? tagQueueContext(base) : base;
+        const source = manualPages.length > 0 ? manualPages : [{
+            id: 'editor', html: '', timestamp: Date.now(), label: previewName.trim(), code: barcodeImei,
+            oldPrice: previewOldPrice, newPrice: previewNewPrice, percent: '', quantity: editorQuantity,
+            header: headerTextContent, subHeader: subHeaderTextContent, footer: footerTextContent,
+        } as StickerPage];
+        const pages = source.map(page => {
+            const resolved = resolveQueuePage(page, context);
+            return { ...resolved, newPrice: resolvePagePrices(resolved, priceSource).newPrice };
+        }).filter(page => page.label || /\d/.test(page.newPrice ?? ''));
+        if (pages.length === 0) {
+            toast.error('Chưa có sticker nào để xuất');
+            return;
+        }
+        const name = stickerMode === 'tag' ? 'Danh_Sach_Sticker.xlsx' : stickerType === 'gio_vang' ? 'Danh_Sach_Gio_Vang.xlsx' : 'Danh_Sach_Gia_Soc.xlsx';
+        void exportStickerList(pages, stickerType, name);
+    };
+
     const loadPageToEditor = (page: StickerPage) => {
         if (page.label) setPreviewName(page.label);
         // Sticker không có giá cũ thì ô giá cũ phải trống, không giữ giá của sticker đang mở trước đó
@@ -912,8 +934,9 @@ export function useStickerPrinterData() {
     };
 
     /**
-     * Nhập file mẫu (chọn được nhiều file). Ở tab Sticker còn nhận file bảng giá ERP của tab Event: mỗi sản phẩm trong file
-     * thành một sticker, không phải tìm từng mã như tab Event.
+     * Nhập file mẫu (chọn được nhiều file). Ở tab Giá Sốc, Giờ Vàng và Sticker còn nhận file bảng giá ERP của tab Event: mỗi
+     * sản phẩm trong file thành một sticker, không phải tìm từng mã như tab Event. Sticker mới lấy tiêu đề và dòng phụ đang soạn
+     * (Giờ Vàng: thời gian áp dụng, số suất), vì bảng giá không có các phần này.
      */
     const importTemplateFiles = async (files: File[]) => {
         const XLSX = await import('xlsx');
@@ -929,10 +952,6 @@ export function useStickerPrinterData() {
                 const data = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][];
 
                 if (looksLikeErpPriceSheet(data)) {
-                    if (stickerMode !== 'tag') {
-                        toast.error(`${file.name} là file bảng giá ERP. Nhập ở tab Sticker để tạo sticker cho mọi sản phẩm.`);
-                        continue;
-                    }
                     const { products } = parseErpPriceRows(data);
                     if (products.length === 0) toast.error(`Không thấy sản phẩm nào trong ${file.name}`);
                     erpProducts.push(...products);
@@ -1690,6 +1709,7 @@ export function useStickerPrinterData() {
         handleDiscountThresholdChange,
         resetAllFontSizes,
         downloadTemplate,
+        exportList,
         loadPageToEditor,
         handleTemplateUpload,
         toggleItemSelection,

@@ -25,6 +25,8 @@ export const SETTING_KEYS = [
   'stickerEventSavedLists',
   // Người in của tab Sticker
   'stickerTagEmployeeName',
+  // Kiểu tem của tab Sticker (riêng với tab Event)
+  'stickerTagStyle',
   'printSettings',
   'modernPositions',
   'globalFont',

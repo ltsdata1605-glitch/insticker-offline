@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import * as XLSX from 'xlsx';
 import { chooseMode, chooseStickersPerPage, chooseSubTab, closePreview, downloadedFiles, evalInPrintDoc, newDirs, openApp, printSummary, waitForDownloads, writeWorkbook } from './helpers';
 
 test('Sửa trực tiếp trên tem: giá đổi thì % tự tính, thêm vào hàng đợi', async () => {
@@ -29,7 +32,7 @@ test('Sửa trực tiếp trên tem: giá đổi thì % tự tính, thêm vào h
   await s.close();
 });
 
-test('Không còn nhập file giá ĐSD - TBBM và file in giá từ ERP; nút Đặt lại nằm trong nhóm file mẫu; lọc % giảm', async () => {
+test('Không còn nhập file giá ĐSD - TBBM và file in giá từ ERP; hàng nút File mẫu, Nhập file, Xuất file như tab Combo, Đặt lại ở dòng tên nhóm; lọc % giảm', async () => {
   const s = await openApp();
   const { win } = s;
   await chooseMode(win, 'Giá Sốc');
@@ -37,10 +40,13 @@ test('Không còn nhập file giá ĐSD - TBBM và file in giá từ ERP; nút �
   await expect(win.getByText('Máy lọc nước (mẫu in 99)')).toHaveCount(0);
   await expect(win.getByText('Điện tử/Lạnh (mẫu in 97)')).toHaveCount(0);
   await expect(win.getByText('File giá ĐSD - TBBM')).toHaveCount(0);
-  // Thứ tự trong nhóm Nhập từ file mẫu: Nhập file mẫu, Tải file mẫu, Đặt lại
-  const order = await win.locator('label:has-text("Nhập file mẫu"), button:has-text("Tải file mẫu"), button:has-text("Đặt lại")')
+  // Hàng nút như tab Combo: File mẫu, Nhập file, Xuất file; Đặt lại nằm trên hàng nút
+  const order = await win.locator('button:has-text("File mẫu"), label:has-text("Nhập file"), button:has-text("Xuất file")')
     .evaluateAll((els) => els.map((el) => ({ text: (el.textContent ?? '').trim(), x: el.getBoundingClientRect().x })));
-  expect(order.sort((a, b) => a.x - b.x).map((item) => item.text)).toEqual(['Nhập file mẫu', 'Tải file mẫu', 'Đặt lại']);
+  expect(order.sort((a, b) => a.x - b.x).map((item) => item.text)).toEqual(['File mẫu', 'Nhập file', 'Xuất file']);
+  const resetBox = await win.getByRole('button', { name: 'Đặt lại' }).boundingBox();
+  const fileBox = await win.getByRole('button', { name: 'File mẫu', exact: true }).boundingBox();
+  expect(resetBox!.y).toBeLessThan(fileBox!.y);
 
   const preview = win.locator('#print-section .sticker-container');
   const setSticker = async (header: string, newPrice: string) => {
@@ -81,7 +87,7 @@ test('Chế độ số tiền giảm: bản in khớp xem trước', async () =>
     ['QUẠT', 'A1', 'Quạt A', '5490000', '3490000', 'KM'],
     ['NỒI', 'A2', 'Nồi B', '1290000', '990000', 'KM'],
   ]);
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(file);
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(file);
   await expect(win.getByText('Số lượng: 2')).toBeVisible();
   await win.locator('button[title^="Hiển thị: % Giảm"]').first().click();
 
@@ -99,7 +105,7 @@ test('Mã vạch luôn hiện và in khi sticker có mã, không còn nút bật
   const s = await openApp(dirs);
   const { win } = s;
   await chooseMode(win, 'Giá Sốc');
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau.xlsx', [
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau.xlsx', [
     ['TIÊU ĐỀ', 'CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI'],
     ['QUẠT', 'ABC123', 'Quạt A', '5490000', '3490000', 'KM'],
     ['NỒI', '', 'Nồi B', '1290000', '990000', ''],
@@ -158,7 +164,7 @@ test('Lưu danh sách, tải lại, xoá; lịch sử in khôi phục được; 
     ['TIÊU ĐỀ', 'CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI'],
     ['QUẠT', 'A1', 'Quạt A', '5490000', '3490000', 'KM'],
   ]);
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(file);
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(file);
   await expect(win.getByText('Số lượng: 1')).toBeVisible();
 
   await win.getByRole('button', { name: 'Lưu danh sách' }).first().click();
@@ -199,20 +205,20 @@ test('Lưu danh sách, tải lại, xoá; lịch sử in khôi phục được; 
   await s.close();
 });
 
-test('Tải file mẫu: tự lưu vào thư mục Tải về, không ghi đè tệp cũ, có báo', async () => {
+test('File mẫu: tự lưu vào thư mục Tải về, không ghi đè tệp cũ, có báo', async () => {
   const dirs = newDirs();
   const s = await openApp(dirs);
   const { win } = s;
   await chooseMode(win, 'Giá Sốc');
-  await win.getByRole('button', { name: 'Tải file mẫu' }).click();
+  await win.getByRole('button', { name: 'File mẫu', exact: true }).click();
   await waitForDownloads(s, 1);
-  await win.getByRole('button', { name: 'Tải file mẫu' }).click();
+  await win.getByRole('button', { name: 'File mẫu', exact: true }).click();
   await waitForDownloads(s, 2);
   expect(downloadedFiles(dirs)).toEqual(['Sticker_Template_Gia_Soc (1).xlsx', 'Sticker_Template_Gia_Soc.xlsx']);
   await expect(win.getByRole('button', { name: 'Mở thư mục' }).first()).toBeVisible();
 
   await chooseMode(win, 'Giờ Vàng');
-  await win.getByRole('button', { name: 'Tải file mẫu' }).click();
+  await win.getByRole('button', { name: 'File mẫu', exact: true }).click();
   await waitForDownloads(s, 3);
   expect(downloadedFiles(dirs)).toContain('Sticker_Template_Gio_Vang.xlsx');
   await s.close();
@@ -280,7 +286,7 @@ test('Danh sách sticker: nhập 2 sản phẩm thấy đủ 2 ảnh, bấm ản
   // Chưa có danh sách thì không có dải ảnh
   await expect(win.getByTestId('sticker-strip')).toHaveCount(0);
 
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(file);
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(file);
   await expect(thumbnails).toHaveCount(2);
   await expect(thumbnails.nth(0).locator('.name')).toHaveText('Quạt đứng Asia');
   await expect(thumbnails.nth(1).locator('.name')).toHaveText('Nồi cơm Sharp');
@@ -416,7 +422,7 @@ test('In nhiều sticker trên 1 trang A4: chọn lúc bấm in, đúng số tra
   let s = await openApp(dirs);
   let { win } = s;
   await chooseMode(win, 'Giá Sốc');
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau-5.xlsx', [
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau-5.xlsx', [
     ['TIÊU ĐỀ', 'CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI'],
     ...['Quạt đứng', 'Nồi cơm', 'Bếp từ', 'Lò vi sóng', 'Máy xay'].map((name, i) => ['QUẠT', `A${i}`, name, '5490000', '3490000', '']),
   ]));
@@ -537,7 +543,7 @@ test('Số bản in cho từng sticker: đọc từ file mẫu, sửa trên ản
   let s = await openApp(dirs);
   let { win } = s;
   await chooseMode(win, 'Giá Sốc');
-  await win.locator('label:has-text("Nhập file mẫu") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau-sl.xlsx', [
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau-sl.xlsx', [
     ['TIÊU ĐỀ', 'CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI', 'SỐ BẢN IN'],
     ['QUẠT', 'A1', 'Quạt đứng Asia', '5490000', '3490000', '', '2'],
     ['NỒI', 'A2', 'Nồi cơm Sharp', '1290000', '990000', '', ''],
@@ -612,5 +618,26 @@ test('Số bản in cho từng sticker: đọc từ file mẫu, sửa trên ản
   await expect(win.getByTestId('sticker-thumbnail')).toHaveCount(4);
   await expect(win.getByLabel(/^Số bản in của sticker 4:/).locator('input')).toHaveValue('4');
   await expect(win.getByRole('button', { name: /Bấm để in|In đã chọn/ }).first()).toContainText('(12)');
+  await s.close();
+});
+
+test('Xuất file: ghi danh sách sticker ra Excel đúng cột file mẫu, nhập lại ra đúng danh sách', async () => {
+  const dirs = newDirs();
+  const s = await openApp(dirs);
+  const { win } = s;
+  await chooseMode(win, 'Giá Sốc');
+  const rows = [
+    ['TIÊU ĐỀ', 'CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI', 'SỐ BẢN IN'],
+    ['QUẠT', 'ABC123', 'Quạt A', 5490000, 3490000, 'KM tới 3/5', 2],
+    ['NỒI', '', 'Nồi B', 1290000, 990000, 'KM nồi', 1],
+  ];
+  await win.locator('label:has-text("Nhập file") input[type="file"]').setInputFiles(writeWorkbook(dirs, 'mau.xlsx', rows));
+  await expect(win.getByTestId('sticker-thumbnail')).toHaveCount(2);
+  await chooseSubTab(win, /Dữ liệu/);
+  await win.getByRole('button', { name: 'Xuất file' }).click();
+  await waitForDownloads(s, 1);
+  expect(downloadedFiles(dirs)).toEqual(['Danh_Sach_Gia_Soc.xlsx']);
+  const book = XLSX.read(fs.readFileSync(path.join(dirs.downloads, 'Danh_Sach_Gia_Soc.xlsx')));
+  expect(XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1 })).toEqual(rows);
   await s.close();
 });

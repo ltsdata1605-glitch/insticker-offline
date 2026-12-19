@@ -57,6 +57,49 @@ export async function downloadStickerTemplate(stickerType: 'gia_soc' | 'gio_vang
     XLSX.writeFile(wb, filename);
 }
 
+const digitsOf = (value: string | undefined): string => String(value ?? '').replace(/\D/g, '');
+
+/**
+ * Danh sách sticker thành các dòng của file Excel, đúng cột của file mẫu tab đó, nên nhập lại file là ra đúng danh sách.
+ * Giá giảm trên sticker ghi theo nghìn đồng, ra file thì ghi đủ số đồng như file mẫu. Giờ Vàng: tiêu đề là thời gian áp dụng,
+ * dòng phụ là số suất. Các trang đưa vào đã điền đủ tiêu đề, khuyến mãi (resolveQueuePage) và giá đang in (resolvePagePrices).
+ */
+export const stickerListRows = (pages: StickerPage[], stickerType: 'gia_soc' | 'gio_vang'): (string | number)[][] => {
+    const price = (page: StickerPage) => {
+        const old = digitsOf(page.oldPrice);
+        const sale = digitsOf(page.newPrice);
+        return { old: old ? Number(old) : '', sale: sale ? Number(sale) * 1000 : '' };
+    };
+    if (stickerType === 'gio_vang') {
+        return [
+            ['CODE', 'SẢN PHẨM', 'GIÁ NIÊM YẾT', 'GIÁ GIẢM', 'THỜI GIAN ÁP DỤNG', 'SỐ LƯỢNG SUẤT', 'SỐ BẢN IN'],
+            ...pages.map(page => {
+                const { old, sale } = price(page);
+                return [page.code ?? '', page.label ?? '', old, sale, page.header ?? '', page.subHeader ?? '', normalizeTagQuantity(page.quantity ?? 1)];
+            }),
+        ];
+    }
+    return [
+        ['TIÊU ĐỀ', 'CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI', 'SỐ BẢN IN'],
+        ...pages.map(page => {
+            const { old, sale } = price(page);
+            return [page.header ?? '', page.code ?? '', page.label ?? '', old, sale, page.footer ?? '', normalizeTagQuantity(page.quantity ?? 1)];
+        }),
+    ];
+};
+
+/** Xuất danh sách sticker ra file Excel cùng định dạng file mẫu. */
+export async function exportStickerList(pages: StickerPage[], stickerType: 'gia_soc' | 'gio_vang', filename: string): Promise<void> {
+    const XLSX = await import('xlsx');
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(stickerListRows(pages, stickerType));
+    ws['!cols'] = stickerType === 'gio_vang'
+        ? [{ wch: 15 }, { wch: 40 }, { wch: 18 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 12 }]
+        : [{ wch: 20 }, { wch: 15 }, { wch: 40 }, { wch: 18 }, { wch: 18 }, { wch: 45 }, { wch: 12 }];
+    XLSX.utils.book_append_sheet(wb, ws, 'Danh sach');
+    XLSX.writeFile(wb, filename);
+}
+
 const parsePrice = (val: unknown): number => {
     if (val == null) return 0;
     const str = String(val).replace(/[^0-9]/g, '');

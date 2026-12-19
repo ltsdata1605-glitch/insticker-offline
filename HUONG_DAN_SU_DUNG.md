@@ -41,20 +41,20 @@ Mỗi combo in một trang A4 đứng, trắng đen. Trang gồm danh sách sả
 
 - **Mẫu 1 đến Mẫu 4:** băng rôn đen có tem tròn, flash sale sọc chéo, voucher có cuống phiếu, tối giản. Tiêu đề sửa được ở ô Tiêu đề.
 - **Mã QR, Khuyến mãi, Thời gian:** ba công tắc bật tắt phần đó trên bảng. Mã QR dựng từ cột Code, quét ra đúng mã sản phẩm.
-- **File mẫu, Nhập file, Xuất file:** cột theo thứ tự Code | Tên sản phẩm | Giá gốc | Giá giảm | Khuyến mãi | Thời gian áp dụng. Mỗi combo là một nhóm dòng liền nhau, hai combo cách nhau một dòng trống. Khuyến mãi và thời gian chỉ cần ghi ở dòng đầu mỗi combo. Xuất file ra đúng định dạng này để sửa rồi nhập lại.
+- **File mẫu, Nhập file, Xuất file:** cột theo thứ tự STT combo | Code | Tên sản phẩm | Giá gốc | Giá giảm | Khuyến mãi | Thời gian áp dụng. Các dòng cùng STT combo là một combo (1, 1, 1, 2, 2…), không cần nằm liền nhau, nên lọc hay sắp xếp trong Excel không làm lẫn combo. Khuyến mãi và thời gian chỉ cần ghi ở dòng đầu mỗi combo. File cũ không có cột STT combo vẫn nhập được: khi đó dòng trống ngăn cách hai combo. Xuất file ra đúng định dạng này để sửa rồi nhập lại.
 - Mỗi combo tối đa 10 sản phẩm; bảng luôn có ít nhất 4 dòng, thiếu thì để dòng trống viết tay. Bỏ dấu tick ở danh sách combo thì combo đó không in.
 
 ## Tab Sticker: tem giá, chọn kiểu và bố cục
 
 Tab Sticker nằm giữa Giờ Vàng và Phiếu. Cách nhập giống tab Giá Sốc: bấm **Thêm**, hoặc nhập file mẫu, hoặc nhập file bảng giá ERP (xem dưới). Ở tab này nút **Thêm** nằm ngay trên các ô sửa, dưới tem xem trước. Thêm xong thì các ô (tên, mã QR, giá cũ, giá mới, khuyến mãi) để trống và con trỏ về ô tên để soạn sticker tiếp theo; các ô đều trống thì không thêm. Danh sách dùng chung với Giá Sốc, nên sticker thêm ở tab này cũng thấy ở tab Giá Sốc và ngược lại.
 
-**Nhập file bảng giá ERP:** nút **Nhập file mẫu** ở tab Sticker nhận cả file bảng giá ERP mẫu 81 dùng cho tab Event (cách xuất xem mục Nạp dữ liệu cho tab Event), chọn được nhiều file một lần. Khác tab Event phải tìm từng sản phẩm, ở đây **mọi sản phẩm trong file thành sticker** ngay: tên, mã (in QR), giá gốc là giá cũ (chỉ khi cao hơn giá bán), giá bán là giá mới, khuyến mãi. Mã đã có sticker trong danh sách thì sticker đó được cập nhật tên, giá, khuyến mãi, giữ số bản in; mã trùng trong file lấy dòng sau cùng. Tab Giá Sốc và Giờ Vàng không nhận file bảng giá.
+**Nhập file bảng giá ERP:** nút **Nhập file** ở tab Giá Sốc, Giờ Vàng và Sticker nhận cả file bảng giá ERP mẫu 81 dùng cho tab Event (cách xuất xem mục Nạp dữ liệu cho tab Event), chọn được nhiều file một lần. Khác tab Event phải tìm từng sản phẩm, ở đây **mọi sản phẩm trong file thành sticker** ngay: tên, mã (in QR), giá gốc là giá cũ (chỉ khi cao hơn giá bán), giá bán là giá mới, khuyến mãi. Mã đã có sticker trong danh sách thì sticker đó được cập nhật tên, giá, khuyến mãi, giữ số bản in; mã trùng trong file lấy dòng sau cùng. Bảng giá không có tiêu đề: sticker mới lấy tiêu đề đang soạn (Giờ Vàng: thời gian áp dụng và số suất đang soạn).
 
 **Tìm sticker đã thêm:** khi danh sách có sticker, ô tìm hiện cạnh chữ Kiểu sticker. Gõ tên (không cần dấu) hoặc mã, kể cả vài số cuối: ảnh bên trái chỉ còn các sticker khớp, số thứ tự vẫn theo danh sách, góc ô ghi số khớp trên tổng. **Enter** mở sticker khớp đầu tiên để sửa, **Esc** xoá ô tìm.
 
 Khác Giá Sốc ở khung xem trước và lúc in:
 
-- **Khung xem trước** hiện đúng tem giá sẽ in, không có nền Giá Sốc. Chọn một trong bốn kiểu ở đầu khung. App nhớ kiểu đã chọn (dùng chung với tab Event, tab Event cũng có đủ bốn kiểu). Khung cao hết cửa sổ và rộng hơn khung bên phải, tem to theo cửa sổ; mã QR trên tem sắc nét, đưa điện thoại quét ngay trên màn hình được để kiểm tra mã trước khi in.
+- **Khung xem trước** hiện đúng tem giá sẽ in, không có nền Giá Sốc. Chọn một trong bốn kiểu ở đầu khung. Mặc định là **Kiểu hiện đại**; app nhớ kiểu đã chọn, riêng cho tab Sticker (tab Event chọn kiểu riêng, cũng có đủ bốn kiểu). Khung cao hết cửa sổ và rộng hơn khung bên phải, tem to theo cửa sổ; mã QR trên tem sắc nét, đưa điện thoại quét ngay trên màn hình được để kiểm tra mã trước khi in.
 
 | Kiểu | Trông thế nào |
 |---|---|
@@ -96,8 +96,8 @@ Gõ mã hoặc tên vào ô tìm kiếm, dùng phím mũi tên lên, xuống đ�
 Ở tab Sticker, ảnh nhỏ là tem giá theo kiểu đang chọn.
 
 
-- Nhóm **Nhập từ file mẫu** có ba nút: **Nhập file mẫu**, **Tải file mẫu** (file trống để điền) và **Đặt lại** (xoá dữ liệu đã nhập, về mẫu ban đầu).
-- **Nhập file mẫu**: mọi sản phẩm hiện thành ảnh nhỏ bên trái bản xem trước. Bấm vào ảnh để mở sticker đó lên và sửa; thay đổi được lưu ngay và in đúng theo đó.
+- Hàng nút file giống tab Combo: **File mẫu** (tải file mẫu để điền), **Nhập file** (file mẫu hoặc bảng giá ERP, chọn được nhiều file) và **Xuất file** (ghi danh sách sticker đang có ra Excel, đúng cột của file mẫu, nhập lại là ra đúng danh sách; danh sách trống thì xuất sticker đang soạn). Nút **Đặt lại** nằm ở dòng trên hàng nút: xoá dữ liệu đã nhập, về mẫu ban đầu.
+- **Nhập file**: mọi sản phẩm hiện thành ảnh nhỏ bên trái bản xem trước. Bấm vào ảnh để mở sticker đó lên và sửa; thay đổi được lưu ngay và in đúng theo đó.
 - Nút **x** ở góc trên bên phải mỗi ảnh xoá ngay sticker đó khỏi danh sách.
 - **Số bản in:** mỗi sticker có ô số bản ở góc dưới bên phải ảnh nhỏ và ở cuối mỗi dòng tab D.Sách (bấm − / + hoặc gõ số, tối đa 500). Ở tab Sticker còn có ô **Số bản in** cạnh ô Khuyến mãi: đang mở sticker nào thì là số bản của sticker đó, đang soạn sticker mới thì áp dụng khi bấm Thêm. Bấm in thì mỗi sticker in đúng số bản của nó; nút in đếm tổng số bản. File mẫu có thêm cột **SỐ BẢN IN** (để trống là 1 bản; file mẫu cũ không có cột này vẫn nhập được).
 - Ở Giá Sốc và Giờ Vàng, bấm vào dòng mã vạch trên đầu sticker để gõ hoặc sửa mã, Enter để xong, Esc để thôi. Sticker chưa có mã có chỗ "Bấm để nhập mã vạch"; chỗ này không in ra.

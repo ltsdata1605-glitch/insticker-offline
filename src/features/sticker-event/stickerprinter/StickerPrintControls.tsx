@@ -22,6 +22,8 @@ interface StickerPrintControlsProps {
     addCurrentPage: () => void;
     handleTemplateUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
     downloadTemplate: () => void;
+    /** Xuất danh sách sticker ra file Excel cùng cột với file mẫu */
+    exportList: () => void;
     handleReset: () => void;
     toggleAllSelection: (select: boolean) => void;
     toggleItemSelection: (id: string) => void;
@@ -88,6 +90,7 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
     addCurrentPage,
     handleTemplateUpload,
     downloadTemplate,
+    exportList,
     handleReset,
     toggleAllSelection,
     toggleItemSelection,
@@ -184,7 +187,7 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
     // Gọn để vừa khung ở cửa sổ nhỏ nhất (1100 x 680) mà không có thanh cuộn
     const guideItems: { lead: string; text: React.ReactNode }[] = choosesLayoutOnPrint ? [
         { lead: 'Khi bấm in', text: <>Chọn <strong>kiểu</strong> và <strong>bố cục</strong> (1 đến 24 tem mỗi trang A4 hoặc máy in bill 80mm), xem trước rồi bấm <strong>In ngay</strong>. Danh sách <strong>tự lưu vào Lịch sử</strong>.</> },
-        { lead: 'Nhập file giá', text: <><strong>Nhập file mẫu</strong> nhận cả bảng giá ERP mẫu 81 của tab Event (nhiều file một lần): <strong>mọi sản phẩm</strong> thành sticker, mã đã có thì cập nhật giá.</> },
+        { lead: 'Nhập file giá', text: <><strong>Nhập file</strong> nhận cả bảng giá ERP mẫu 81 của tab Event (nhiều file một lần): <strong>mọi sản phẩm</strong> thành sticker, mã đã có thì cập nhật giá.</> },
         { lead: 'Tìm và chọn', text: 'Gõ tên hoặc mã ở ô cạnh Kiểu sticker để lọc ảnh bên trái, tick ô dưới ảnh rồi bấm In đã chọn.' },
         { lead: 'Kiểu sticker', text: 'Chọn ngay trên khung xem trước. Kiểu giá to và Kiểu phiếu giảm giá in trắng đen ít tốn mực.' },
         { lead: 'Sửa và thêm', text: 'Sửa ở các ô dưới tem, có mã thì tem in QR. Bấm Thêm để đưa vào danh sách, các ô để trống cho sticker sau.' },
@@ -194,6 +197,7 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
         { lead: 'Cỡ chữ', text: <>Bôi đen chữ trên phiếu để tăng giảm. Nút <strong>Cỡ chữ gốc</strong> đưa về mặc định.</> },
     ] : [
         { lead: 'Khi bấm in', text: <>Chọn <strong>số sticker trên 1 trang A4</strong>: 1, 2, 4, 8 hoặc 16. App tự đặt <strong>không lề</strong> và <strong>có in nền</strong>. Xem trước bản in, chọn máy in rồi bấm <strong>In ngay</strong>. Danh sách <strong>tự lưu vào Lịch sử</strong>, in lại đúng danh sách cũ thì không lưu thêm.</> },
+        { lead: 'Nhập file giá', text: <><strong>Nhập file</strong> nhận cả bảng giá ERP mẫu 81 (nhiều file một lần): <strong>mọi sản phẩm</strong> thành sticker, mã đã có thì cập nhật giá. Sticker mới lấy {stickerType === 'gio_vang' ? 'thời gian và số suất' : 'tiêu đề'} đang soạn.</> },
         { lead: 'Cỡ chữ', text: <>Bôi đen chữ trên bản xem trước để tăng giảm. Nút <strong>Cỡ chữ gốc</strong> đưa tất cả về mặc định.</> },
         { lead: 'Sửa nhanh', text: 'Click trực tiếp vào chữ trên sticker ở khung preview.' },
         { lead: 'Tính % tự động', text: 'Chỉ cần nhập Giá cũ & Giá mới.' },
@@ -391,23 +395,28 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
                             </div>
                         ) : (
                             <>
-                                {/* Nhập dữ liệu: nhập file mẫu là nút chính, tải file mẫu và đặt lại là nút phụ, cùng một hàng */}
+                                {/* File: tải file mẫu, nhập file (file mẫu hoặc bảng giá ERP), xuất danh sách; như tab Combo */}
                                 <div className="space-y-1.5">
-                                    <p className="text-[12px] font-medium text-slate-500 flex items-center gap-1.5 px-0.5">
-                                        <AppIcon name="spreadsheet" size="sm" />
-                                        {choosesLayoutOnPrint ? 'Nhập từ file mẫu hoặc file giá ERP' : 'Nhập từ file mẫu'}
-                                    </p>
+                                    <div className="flex items-center justify-between px-0.5">
+                                        <p className="text-[12px] font-medium text-slate-500 flex items-center gap-1.5">
+                                            <AppIcon name="spreadsheet" size="sm" />
+                                            Nhập file mẫu hoặc file giá ERP
+                                        </p>
+                                        <Button variant="link" size="none" onClick={handleReset} className="ycx-hit text-[12px] text-slate-500 hover:text-slate-700 font-semibold" title="Xoá danh sách đã nhập, về mẫu ban đầu">
+                                            Đặt lại
+                                        </Button>
+                                    </div>
                                     <div className="grid grid-cols-3 gap-2">
-                                        <label className="inline-flex items-center justify-center gap-1.5 h-9 max-sm:min-h-11 pointer-coarse:min-h-11 px-2 bg-sky-600 hover:bg-sky-700 text-white rounded-control font-semibold text-xs cursor-pointer transition-colors">
-                                            <AppIcon name="upload" size="md" />
-                                            Nhập file mẫu
+                                        <Button variant="secondary" size="sm" icon="spreadsheet" onClick={downloadTemplate} title="Tải file mẫu có sẵn 2 sticker ví dụ">
+                                            File mẫu
+                                        </Button>
+                                        <label title="Nhập file mẫu hoặc bảng giá ERP, chọn được nhiều file" className="inline-flex items-center justify-center gap-1.5 h-[var(--btn-height-sm)] max-sm:min-h-11 pointer-coarse:min-h-11 px-3 rounded-control text-xs font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-800 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer">
+                                            <AppIcon name="upload" size="sm" />
+                                            Nhập file
                                             <input type="file" accept=".xlsx, .xls, .csv" multiple onChange={handleTemplateUpload} className="hidden" />
                                         </label>
-                                        <Button variant="secondary" size="md" icon="download" onClick={downloadTemplate} className="text-xs px-2">
-                                            Tải file mẫu
-                                        </Button>
-                                        <Button onClick={handleReset} variant="secondary" size="md" className="text-xs px-2" title="Xoá danh sách đã nhập, về mẫu ban đầu">
-                                            Đặt lại
+                                        <Button variant="secondary" size="sm" icon="download" onClick={exportList} title="Xuất danh sách sticker ra file cùng cột với file mẫu, nhập lại được">
+                                            Xuất file
                                         </Button>
                                     </div>
                                 </div>

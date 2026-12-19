@@ -116,15 +116,16 @@ export const comboLabel = (combo: Combo): string => {
 
 // ---------- Nhập, xuất file ----------
 
-export const FILE_HEADER = ['CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI', 'THỜI GIAN ÁP DỤNG'];
+export const FILE_HEADER = ['STT COMBO', 'CODE', 'TÊN SẢN PHẨM', 'GIÁ GỐC', 'GIÁ GIẢM', 'KHUYẾN MÃI', 'THỜI GIAN ÁP DỤNG'];
 
 const fold = (text: unknown) => String(text ?? '')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-type Column = 'code' | 'name' | 'oldPrice' | 'newPrice' | 'promotion' | 'period';
+type Column = 'group' | 'code' | 'name' | 'oldPrice' | 'newPrice' | 'promotion' | 'period';
 
 const COLUMN_NAMES: Record<Column, string[]> = {
+    group: ['stt combo', 'so combo', 'combo', 'stt', 'nhom', 'nhom combo'],
     code: ['code', 'ma', 'ma sp', 'ma san pham', 'sku', 'imei'],
     name: ['ten san pham', 'san pham', 'ten', 'ten sp'],
     oldPrice: ['gia goc', 'gia niem yet', 'gia cu'],
@@ -146,26 +147,42 @@ const findHeader = (rows: unknown[][]): { index: number; columns: Record<Column,
 };
 
 /**
- * Đọc các dòng của file combo. Mỗi combo là một nhóm dòng liền nhau; dòng trống ngăn cách hai combo. Khuyến mãi và thời gian
- * áp dụng lấy ở dòng đầu tiên có ghi trong nhóm. Không thấy dòng tiêu đề thì đọc theo thứ tự cột của file mẫu.
+ * Đọc các dòng của file combo. Có cột STT COMBO thì các dòng cùng số là một combo, theo thứ tự số xuất hiện lần đầu; dòng để
+ * trống ô STT thuộc combo của dòng trên nó. File cũ không có cột này thì mỗi combo là một nhóm dòng liền nhau, dòng trống ngăn
+ * cách hai combo. Khuyến mãi và thời gian áp dụng lấy ở dòng đầu tiên có ghi trong combo. Không thấy dòng tiêu đề thì đọc theo
+ * thứ tự cột của file mẫu.
  */
 export const parseComboRows = (rows: unknown[][]): Combo[] => {
     const header = findHeader(rows);
     const columns: Record<Column, number> = header?.columns
-        ?? { code: 0, name: 1, oldPrice: 2, newPrice: 3, promotion: 4, period: 5 };
+        ?? { group: 0, code: 1, name: 2, oldPrice: 3, newPrice: 4, promotion: 5, period: 6 };
     const read = (row: unknown[], column: Column) => (columns[column] >= 0 ? String(row[columns[column]] ?? '').trim() : '');
+    const byGroup = columns.group >= 0;
 
     const combos: Combo[] = [];
+    const groups = new Map<string, Combo>();
     let current: Combo | null = null;
+    const start = () => {
+        const combo: Combo = { id: newId(), items: [], promotion: '', period: '', selected: true };
+        combos.push(combo);
+        return combo;
+    };
     for (const row of rows.slice(header ? header.index + 1 : 0)) {
-        const values = (Object.keys(COLUMN_NAMES) as Column[]).map(column => read(row, column));
+        const values = (Object.keys(COLUMN_NAMES) as Column[]).filter(column => column !== 'group').map(column => read(row, column));
         if (values.every(value => !value)) {
-            current = null;
+            if (!byGroup) current = null;
             continue;
         }
-        if (!current) {
-            current = { id: newId(), items: [], promotion: '', period: '', selected: true };
-            combos.push(current);
+        if (byGroup) {
+            const group = fold(read(row, 'group'));
+            if (group) {
+                current = groups.get(group) ?? start();
+                groups.set(group, current);
+            } else if (!current) {
+                current = start();
+            }
+        } else if (!current) {
+            current = start();
         }
         const promotion = read(row, 'promotion');
         const period = read(row, 'period');
@@ -185,14 +202,13 @@ export const parseComboRows = (rows: unknown[][]): Combo[] => {
         .map(combo => ({ ...combo, items: combo.items.slice(0, MAX_ITEMS) }));
 };
 
-/** Dòng của file xuất: mỗi combo một nhóm, cách nhau một dòng trống. Khuyến mãi và thời gian ghi ở dòng đầu mỗi combo. */
+/** Dòng của file xuất: mỗi dòng ghi số combo (STT COMBO), không cần dòng trống. Khuyến mãi và thời gian ghi ở dòng đầu mỗi combo. */
 export const comboRows = (combos: Combo[]): (string | number)[][] => {
     const rows: (string | number)[][] = [FILE_HEADER];
-    combos.forEach((combo, index) => {
-        if (index > 0) rows.push([]);
+    combos.filter(combo => filledItems(combo).length > 0).forEach((combo, index) => {
         filledItems(combo).forEach((item, row) => {
             rows.push([
-                item.code, item.name, item.oldPrice ?? '', item.newPrice ?? '',
+                index + 1, item.code, item.name, item.oldPrice ?? '', item.newPrice ?? '',
                 row === 0 ? combo.promotion : '', row === 0 ? combo.period : '',
             ]);
         });
@@ -222,6 +238,9 @@ export const SAMPLE_COMBOS: Combo[] = [
 
 const escapeHtml = (text: string) => text
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Chữ nhiều dòng (gõ Enter trong ô, hoặc Alt+Enter trong ô Excel): mỗi dòng in một dòng. */
+const lines = (text: string) => escapeHtml(text).replace(/\r?\n/g, '<br>');
 
 /** Mã QR của code; code quá dài thì bỏ trống ô. */
 const qrHtml = (code: string): string => {
@@ -274,8 +293,8 @@ const tableHtml = (combo: Combo, show: ComboShow, headStyle: string, zebra: bool
 
 const m4 = (p: Parts) => {
     const note = [
-        p.show.promotion && p.promotion ? `<div><b>Khuyến mãi:</b> ${escapeHtml(p.promotion)}</div>` : '',
-        p.show.period && p.period ? `<div><b>Áp dụng:</b> ${escapeHtml(p.period)}</div>` : '',
+        p.show.promotion && p.promotion ? `<div><b>Khuyến mãi:</b> ${lines(p.promotion)}</div>` : '',
+        p.show.period && p.period ? `<div><b>Áp dụng:</b> ${lines(p.period)}</div>` : '',
     ].join('');
     return `
 <div style="background:#000;color:#fff;text-align:center;padding:10px 6px 16px;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%)">
@@ -309,8 +328,8 @@ ${stripes('top')}
 </div>
 <div style="margin:8px 14px 0">${p.table('background:#000;color:#fff', true)}</div>
 ${promo || period ? `<div class="nt" style="margin:6px 14px 0;display:flex;gap:8px;align-items:stretch">
-  ${promo ? `<div style="flex:1;border-left:4px solid #000;padding-left:6px"><b>KHUYẾN MÃI</b><br>${escapeHtml(p.promotion)}</div>` : '<div style="flex:1"></div>'}
-  ${period ? `<div style="background:#000;color:#fff;padding:4px 8px;text-align:center;max-width:46%"><b>ÁP DỤNG</b><br>${escapeHtml(p.period)}</div>` : ''}
+  ${promo ? `<div style="flex:1;border-left:4px solid #000;padding-left:6px"><b>KHUYẾN MÃI</b><br>${lines(p.promotion)}</div>` : '<div style="flex:1"></div>'}
+  ${period ? `<div style="background:#000;color:#fff;padding:4px 8px;text-align:center;max-width:46%"><b>ÁP DỤNG</b><br>${lines(p.period)}</div>` : ''}
 </div>` : ''}
 <div style="margin:auto 14px 8px;border:3px solid #000">
   <div class="row" style="padding:4px 8px;border-bottom:1.5px dashed #000"><span class="b" style="font-size:13px">Tổng giá niêm yết</span><span class="av s" style="font-size:18px">${p.money(p.totals.oldTotal)}</span></div>
@@ -322,10 +341,10 @@ ${stripes('bottom')}`;
 
 const m6 = (p: Parts) => {
     const note = [
-        p.show.promotion && p.promotion ? `<div><b>Khuyến mãi:</b> ${escapeHtml(p.promotion)}</div>` : '',
-        p.show.period && p.period ? `<div><b>Thời gian áp dụng:</b> ${escapeHtml(p.period)}</div>` : '',
+        p.show.promotion && p.promotion ? `<div><b>Khuyến mãi:</b> ${lines(p.promotion)}</div>` : '',
+        p.show.period && p.period ? `<div><b>Thời gian áp dụng:</b> ${lines(p.period)}</div>` : '',
     ].join('');
-    const badge = p.show.period && p.period ? `ƯU ĐÃI ĐẶC BIỆT · ${escapeHtml(p.period)}` : 'ƯU ĐÃI ĐẶC BIỆT';
+    const badge = p.show.period && p.period ? `ƯU ĐÃI ĐẶC BIỆT · ${escapeHtml(p.period.replace(/\s*\n\s*/g, ' '))}` : 'ƯU ĐÃI ĐẶC BIỆT';
     const hole = (side: 'left' | 'right') => `<span style="position:absolute;${side}:-9px;top:-10px;width:18px;height:18px;border-radius:50%;background:#000"></span>`;
     return `
 <div style="text-align:center;padding:10px 8px 4px">
@@ -351,10 +370,10 @@ const m7 = (p: Parts) => `
     <div class="av" style="font-size:40px;line-height:1;margin-top:2px">${titleHtml(p.title, false)}</div>
     <div style="width:48px;height:5px;background:#000;margin-top:6px"></div>
   </div>
-  ${p.show.period && p.period ? `<div class="nt" style="text-align:right;border:1.5px solid #000;padding:3px 8px;max-width:45%"><b>ÁP DỤNG</b><br>${escapeHtml(p.period)}</div>` : ''}
+  ${p.show.period && p.period ? `<div class="nt" style="text-align:right;border:1.5px solid #000;padding:3px 8px;max-width:45%"><b>ÁP DỤNG</b><br>${lines(p.period)}</div>` : ''}
 </div>
 <div style="margin:8px 16px 0">${p.table('color:#555;border-bottom:1.5px solid #000', false)}</div>
-${p.show.promotion && p.promotion ? `<div class="nt" style="margin:6px 16px 0;font-style:italic">* Khuyến mãi: ${escapeHtml(p.promotion)}</div>` : ''}
+${p.show.promotion && p.promotion ? `<div class="nt" style="margin:6px 16px 0;font-style:italic">* Khuyến mãi: ${lines(p.promotion)}</div>` : ''}
 <div style="margin:auto 16px 12px">
   <div class="row" style="border-bottom:1px solid #ccc;padding-bottom:3px"><span class="b" style="font-size:13px">Tổng giá niêm yết</span><span class="av s" style="font-size:18px">${p.money(p.totals.oldTotal)}</span></div>
   <div class="row" style="padding-top:3px"><span class="b" style="font-size:14px">Giá giảm</span><span class="av" style="font-size:28px">${p.money(p.totals.newTotal)}</span></div>
@@ -364,17 +383,22 @@ ${p.show.promotion && p.promotion ? `<div class="nt" style="margin:6px 16px 0;fo
 
 const RENDER: Record<ComboTemplate, (p: Parts) => string> = { m4, m5, m6, m7 };
 
-/** Trang được vẽ ở khung 400 × 565,7 px rồi phóng đúng bằng khổ A4 (210 mm = 793,7 px). */
+/** Trang được vẽ ở khung rộng 400 px rồi phóng vừa phần trong lề của khổ A4 (200 × 287 mm), có viền đen bao quanh. */
 const DESIGN_WIDTH = 400;
-const SCALE = 793.7 / DESIGN_WIDTH;
+/** Lề trắng quanh trang (mm): máy in văn phòng không in sát mép, không có lề thì viền đen và sọc ở mép bị cắt. */
+const MARGIN_MM = 5;
+const INNER_W_MM = 210 - MARGIN_MM * 2;
+const INNER_H_MM = 297 - MARGIN_MM * 2;
+const SCALE = (INNER_W_MM * 96) / 25.4 / DESIGN_WIDTH;
+const DESIGN_HEIGHT = (DESIGN_WIDTH * INNER_H_MM) / INNER_W_MM;
 
 export const COMBO_CSS = `
-.cb-page{width:210mm;height:297mm;overflow:hidden;position:relative;background:#fff;break-after:page;page-break-after:always}
+.cb-page{width:210mm;height:297mm;padding:${MARGIN_MM}mm;box-sizing:border-box;overflow:hidden;position:relative;background:#fff;break-after:page;page-break-after:always}
 .cb-page:last-child{break-after:auto;page-break-after:auto}
-.cb{width:${DESIGN_WIDTH}px;height:${(DESIGN_WIDTH * 297) / 210}px;transform:scale(${SCALE});transform-origin:0 0;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;color:#000;background:#fff;
+.cb{width:${DESIGN_WIDTH}px;height:${DESIGN_HEIGHT}px;border:3px solid #000;transform:scale(${SCALE});transform-origin:0 0;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;color:#000;background:#fff;
   font-family:'Inter','UTM Avo',-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .cb *{box-sizing:border-box}
-.cb.m6{border:5px double #000}
+.cb.m6{border:6px double #000}
 .cb .av{font-family:'UTM Avo',sans-serif;font-weight:700}
 .cb .tb{width:100%;border-collapse:collapse;table-layout:fixed}
 .cb .tb td{padding:3px 4px;vertical-align:middle;overflow:hidden;word-break:break-word;line-height:1.25}

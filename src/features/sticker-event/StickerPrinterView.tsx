@@ -84,6 +84,7 @@ export default function StickerPrinterView() {
         handleDiscountThresholdChange,
         resetAllFontSizes,
         downloadTemplate,
+        exportList,
         loadPageToEditor,
         handleTemplateUpload,
         toggleItemSelection,
@@ -344,6 +345,7 @@ export default function StickerPrinterView() {
                     addCurrentPage={addCurrentPage}
                     handleTemplateUpload={handleTemplateUpload}
                     downloadTemplate={downloadTemplate}
+                    exportList={exportList}
                     handleReset={handleReset}
                     toggleAllSelection={toggleAllSelection}
                     toggleItemSelection={toggleItemSelection}
