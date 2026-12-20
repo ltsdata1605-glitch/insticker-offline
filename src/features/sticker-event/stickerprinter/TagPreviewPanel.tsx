@@ -1,11 +1,14 @@
+import { formatPriceInput, hasPriceUnit } from './priceUnit';
 import React, { useId, useMemo, useRef } from 'react';
 import { Button, Input, SectionCard } from '../../../components/shared/ui';
 import { AppIcon } from '../../../components/shared/ui/icon/AppIcon';
+import { DEFAULT_WEEKEND_SUBTITLE, DEFAULT_WEEKEND_TITLE } from '../services/canvasTagStyles';
 import { StickerStylePicker } from './StickerStylePicker';
 import { QuantityStepper } from './QuantityStepper';
 import type { PrintSettings } from '../services/printService';
 import type { Product } from '../types';
 import { TagRender } from './TagRender';
+import type { TagEditableField } from './TagRender';
 
 /** Nội dung sticker đang soạn: sửa ở đây thì tem xem trước và sticker trong danh sách đổi theo. */
 export interface TagEditorFields {
@@ -45,6 +48,9 @@ interface TagPreviewPanelProps {
     /** Người in của tab Sticker, in ở góc tem. */
     onEmployeeNameChange: (name: string) => void;
     onStickerStyleChange: (style: PrintSettings['stickerStyle']) => void;
+    /** Kiểu Giá sốc cuối tuần: tiêu đề và dòng phụ ở đầu tem. */
+    onTitleChange?: (title: string) => void;
+    onSubtitleChange?: (subtitle: string) => void;
     /** Khung xương mờ khi sticker đang soạn còn ô trống: xem TagRender. */
     ghostAlternative?: Product[];
     /** Không có khi đang xem các dòng của file giá: các dòng này sửa ở file, không sửa từng tem. */
@@ -57,9 +63,13 @@ interface TagPreviewPanelProps {
 const digitsOnly = (value: string) => value.replace(/\D/g, '');
 const groupThousands = (digits: string) => (digits ? Number(digits).toLocaleString('vi-VN') : '');
 
-/** Giá cũ ghi đủ số. Giá mới ghi theo nghìn đồng như sticker Giá Sốc; gõ đủ số (từ 100.000 trở lên) thì tự đổi ra nghìn. */
-const normalizeOldPrice = (value: string) => groupThousands(digitsOnly(value));
+/**
+ * Giá cũ ghi đủ số. Giá mới ghi theo nghìn đồng như sticker Giá Sốc; gõ đủ số (từ 100.000 trở lên) thì tự đổi ra nghìn.
+ * Gõ kèm đơn vị (đ, Tr, Triệu) thì giữ đơn vị, chỉ thêm dấu chấm ngăn nghìn: "990000đ" thành "990.000đ".
+ */
+const normalizeOldPrice = (value: string) => (hasPriceUnit(value) ? formatPriceInput(value) : groupThousands(digitsOnly(value)));
 const normalizeNewPrice = (value: string) => {
+    if (hasPriceUnit(value)) return formatPriceInput(value);
     const digits = digitsOnly(value);
     if (!digits) return '';
     const amount = Number(digits);
@@ -71,12 +81,26 @@ const layoutCaption = (tagsPerPage: PrintSettings['tagsPerPage']) =>
 
 /** Khung xem trước của tab Sticker: tem giá theo kiểu đang chọn, không dùng nền Giá Sốc, kèm các ô sửa nội dung. */
 export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
-    products, settings, employeeName, onEmployeeNameChange, onStickerStyleChange, ghostAlternative, editor, listSearch, footer,
+    products, settings, employeeName, onEmployeeNameChange, onStickerStyleChange, onTitleChange, onSubtitleChange, ghostAlternative, editor, listSearch, footer,
 }) => {
     const id = useId();
     // Tem tab Sticker không in thưởng
     const tagSettings = useMemo(() => ({ ...settings, showBonus: false }), [settings]);
     const nameRef = useRef<HTMLInputElement>(null);
+    // Bấm thẳng vào tem để sửa: chỉ khi đang soạn sticker (các dòng của file giá sửa ở file)
+    const editable = useMemo<Record<string, TagEditableField> | undefined>(() => {
+        if (!editor) return undefined;
+        const fields: Record<string, TagEditableField> = {
+            name: { label: 'tên sản phẩm', value: editor.name, onCommit: editor.onName },
+            old: { label: 'giá cũ', value: editor.oldPrice, placeholder: 'VD: 5.490.000 hoặc 5,49tr', onCommit: (v) => editor.onOldPrice(normalizeOldPrice(v)) },
+            new: { label: 'giá mới', value: editor.newPrice, placeholder: 'VD: 3.490 (nghìn) hoặc 3,49 Triệu', onCommit: (v) => editor.onNewPrice(normalizeNewPrice(v)) },
+            promotion: { label: 'khuyến mãi', value: editor.promotion, onCommit: editor.onPromotion },
+            code: { label: 'mã sản phẩm', value: editor.code, placeholder: 'Mã sản phẩm', onCommit: (v) => editor.onCode(v.trim()) },
+        };
+        if (onTitleChange) fields.title = { label: 'tiêu đề', value: settings.stickerTitle ?? DEFAULT_WEEKEND_TITLE, onCommit: onTitleChange };
+        if (onSubtitleChange) fields.subtitle = { label: 'dòng phụ', value: settings.stickerSubtitle ?? DEFAULT_WEEKEND_SUBTITLE, onCommit: onSubtitleChange };
+        return fields;
+    }, [editor, onTitleChange, onSubtitleChange, settings.stickerTitle, settings.stickerSubtitle]);
     // Thêm xong thì các ô đã trống: đưa con trỏ về ô tên để gõ ngay sticker tiếp theo
     const add = () => {
         if (editor?.onAdd()) nameRef.current?.focus();
@@ -134,6 +158,34 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
                     </label>
                 </div>
                 <StickerStylePicker value={settings.stickerStyle} onChange={onStickerStyleChange} />
+                {settings.stickerStyle === 'weekend' && onTitleChange && onSubtitleChange && (
+                    <div className="flex items-center gap-2">
+                        <label className="flex flex-1 min-w-0 items-center gap-2" htmlFor={`${id}-title`}>
+                            <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap">Tiêu đề</span>
+                            <Input
+                                id={`${id}-title`}
+                                value={settings.stickerTitle ?? DEFAULT_WEEKEND_TITLE}
+                                maxLength={40}
+                                onChange={(e) => onTitleChange(e.target.value)}
+                                placeholder={DEFAULT_WEEKEND_TITLE}
+                                title="In ở đầu tem bằng phông UTM Colossalis. Từ 3 chữ trở lên thì nửa sau in to; gõ dấu | để tự chọn chỗ tách."
+                                className="!h-8 w-full text-xs"
+                            />
+                        </label>
+                        <label className="flex flex-1 min-w-0 items-center gap-2" htmlFor={`${id}-subtitle`}>
+                            <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap">Dòng phụ</span>
+                            <Input
+                                id={`${id}-subtitle`}
+                                value={settings.stickerSubtitle ?? DEFAULT_WEEKEND_SUBTITLE}
+                                maxLength={30}
+                                onChange={(e) => onSubtitleChange(e.target.value)}
+                                placeholder="Để trống thì không in"
+                                title="Dòng chữ trắng nền đen dưới tiêu đề. Để trống thì không in."
+                                className="!h-8 w-full text-xs"
+                            />
+                        </label>
+                    </div>
+                )}
             </div>
 
             <TagRender
@@ -142,11 +194,13 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
                 employeeName={employeeName}
                 ghostAlternative={ghostAlternative}
                 fit={editor ? 'contain' : 'width'}
+                editable={editable}
                 className={`w-full flex-1 min-h-0 ${editor ? 'overflow-hidden' : 'overflow-y-auto'}`}
             />
             <div className="shrink-0 flex items-center gap-3">
                 <p className="flex-1 text-[11px] leading-snug text-slate-500">
                     {ghostAlternative ? 'Phần mờ là chỗ chưa nhập, chỉ để thấy bố cục, không được in. ' : ''}
+                    {editor && settings.stickerStyle === 'weekend' ? 'Bấm thẳng vào chữ trên tem để sửa. ' : ''}
                     Xem trước theo bố cục lần in trước ({layoutCaption(settings.tagsPerPage)}). Bấm in để chọn bố cục.
                 </p>
                 {editor && (
@@ -181,10 +235,9 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
                         <span className="text-xs font-semibold text-slate-600">Giá cũ</span>
                         <Input
                             id={`${id}-old`}
-                            inputMode="numeric"
                             value={editor.oldPrice}
                             onChange={(e) => editor.onOldPrice(e.target.value)}
-                            placeholder="VD: 5.490.000"
+                            placeholder="VD: 5.490.000 hoặc 5,49tr"
                             onBlur={(e) => {
                                 const next = normalizeOldPrice(e.target.value);
                                 if (next !== editor.oldPrice) editor.onOldPrice(next);
@@ -196,17 +249,19 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
                         <div className="relative">
                             <Input
                                 id={`${id}-new`}
-                                inputMode="numeric"
                                 value={editor.newPrice}
                                 onChange={(e) => editor.onNewPrice(e.target.value)}
-                                placeholder="VD: 3.490"
+                                placeholder="VD: 3.490 hoặc 990.000đ"
                                 onBlur={(e) => {
                                     const next = normalizeNewPrice(e.target.value);
                                     if (next !== editor.newPrice) editor.onNewPrice(next);
                                 }}
                                 className="pr-14"
                             />
-                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">.000 ₫</span>
+                            {/* Gõ kèm đơn vị (đ, Tr, Triệu) thì in đúng đơn vị đó, không còn là nghìn đồng */}
+                            {!hasPriceUnit(editor.newPrice) && (
+                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">.000 ₫</span>
+                            )}
                         </div>
                     </label>
                     <div className="col-span-2 flex items-end gap-3 @min-[600px]:contents">

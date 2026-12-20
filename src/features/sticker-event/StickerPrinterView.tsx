@@ -242,6 +242,8 @@ export default function StickerPrinterView() {
                             settings={tag.settings}
                             employeeName={tag.employeeName}
                             onEmployeeNameChange={tag.setEmployeeName}
+                            onTitleChange={tag.setTitle}
+                            onSubtitleChange={tag.setSubtitle}
                             onStickerStyleChange={tag.setStickerStyle}
                             listSearch={stripSearchActive && manualPages.length > 0 ? {
                                 value: stripQuery,

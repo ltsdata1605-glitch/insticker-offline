@@ -51,6 +51,26 @@ function encodeCode128B(text: string): number[][] {
   return patterns;
 }
 
+/**
+ * Mã vạch Code128 dạng ảnh SVG (data URL), không cần canvas nên dựng được cả khi chạy kiểm thử. Ảnh co giãn theo khung
+ * (preserveAspectRatio none) nên đặt bề ngang, bề cao bằng CSS.
+ */
+export function code128SvgDataUrl(value: string): string {
+  if (!value) return '';
+  const patterns = encodeCode128B(value);
+  const quietZone = 10;
+  let x = quietZone;
+  const bars: string[] = [];
+  for (const pattern of patterns) {
+    pattern.forEach((width, i) => {
+      if (i % 2 === 0) bars.push(`M${x} 0h${width}v10h-${width}z`);
+      x += width;
+    });
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + quietZone} 10" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="${bars.join('')}" fill="#000"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 export function generateBarcodeDataUrl(value: string, height: number = 40, barColor: string = '#000'): string {
   if (!value) return '';
   const patterns = encodeCode128B(value);

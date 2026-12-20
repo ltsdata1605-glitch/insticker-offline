@@ -9,9 +9,9 @@ interface StickerStylePickerProps {
     size?: 'sm' | 'md';
 }
 
-/** Ô chọn kiểu tem: tám kiểu xếp 4 cột 2 hàng, kiểu đang chọn được tô nổi. */
+/** Ô chọn kiểu tem: các kiểu xếp trên một hàng, kiểu đang chọn được tô nổi. */
 export const StickerStylePicker: React.FC<StickerStylePickerProps> = ({ value, onChange, size = 'sm' }) => (
-    <div role="group" aria-label="Kiểu sticker" className="grid grid-cols-4 gap-1 rounded-control bg-slate-100 p-1">
+    <div role="group" aria-label="Kiểu sticker" className="grid grid-flow-col auto-cols-fr gap-1 rounded-control bg-slate-100 p-1">
         {STICKER_STYLES.map((style) => {
             const active = style.id === value;
             return (

@@ -10,6 +10,9 @@ export interface Product {
   ngayIn: string; // AI
   selected: boolean;
   quantity: number;
+  /** Tab Sticker: giá gõ kèm đơn vị ("990.000đ", "5,49 Triệu"), tem in đúng chữ này thay cho số tự định dạng. */
+  giaGocText?: string;
+  giaGiamText?: string;
 }
 
 // Khi lưu danh sách, chỉ lưu msp+quantity để tiết kiệm dung lượng Firestore (xem

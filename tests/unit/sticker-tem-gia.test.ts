@@ -161,7 +161,9 @@ describe('Kiểu giá to và kiểu phiếu giảm giá', () => {
   }
 
   it('không có nền đen ở CSS của các kiểu mới', () => {
-    expect(canvasTagCss()).not.toMatch(/background(-color)?:\s*(#000|black)/);
+    // Giá sốc cuối tuần theo mẫu cửa hàng có ô hộp quà và dòng phụ nền đen: chỉ hai khối nhỏ đó và nét gạch giá gốc (cả kiểu Giảm sốc) được nền đen
+    const css = canvasTagCss().replace(/\.ctw-(gift|sub|old-row::after) \{[^}]*\}/g, '').replace(/\.cto-old span::after \{[^}]*\}/, '');
+    expect(css).not.toMatch(/background(-color)?:\s*(#000|black)/);
   });
 
   it('kiểu đã lưu không còn hỗ trợ thì về kiểu có sẵn; các kiểu mới được giữ', () => {

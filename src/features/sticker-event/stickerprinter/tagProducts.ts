@@ -2,6 +2,7 @@ import type { Product } from '../types';
 import type { StickerPage } from './types';
 import { resolvePagePrices } from './pageHtmlUtils';
 import { formatCurrency, normalizeStickerPriceUnit, normalizeTagQuantity } from '../utils/format';
+import { priceWithUnitLabel, priceWithUnitValue } from './priceUnit';
 
 const digitsOf = (value: string | undefined): number => Number(String(value ?? '').replace(/\D/g, '')) || 0;
 
@@ -16,12 +17,16 @@ const digitsOf = (value: string | undefined): number => Number(String(value ?? '
  */
 export const stickerPageToTagProduct = (page: StickerPage, priceSource: 'sale' | 'service'): Product => {
     const { newPrice } = resolvePagePrices(page, priceSource);
-    const oldValue = digitsOf(page.oldPrice);
+    // Gõ kèm đơn vị (đ, Tr, Triệu) thì lấy đúng giá đó, không đoán nghìn đồng
+    const oldValue = priceWithUnitValue(page.oldPrice) ?? digitsOf(page.oldPrice);
     const newDigits = digitsOf(newPrice);
-    const newValue = newDigits === 0 ? 0
+    const newWithUnit = priceWithUnitValue(newPrice);
+    const newValue = newWithUnit ?? (newDigits === 0 ? 0
         : oldValue > 0 ? normalizeStickerPriceUnit(oldValue, newDigits)
-        : newDigits >= 100000 ? newDigits : newDigits * 1000;
+        : newDigits >= 100000 ? newDigits : newDigits * 1000);
     const finalValue = newValue || oldValue;
+    const oldLabel = oldValue > 0 ? priceWithUnitLabel(page.oldPrice) : '';
+    const newLabel = newValue > 0 ? priceWithUnitLabel(newPrice) : oldLabel;
     return {
         msp: (page.code ?? '').trim(),
         sanPham: (page.label ?? '').trim(),
@@ -34,6 +39,8 @@ export const stickerPageToTagProduct = (page: StickerPage, priceSource: 'sale' |
         ngayIn: '',
         selected: true,
         quantity: normalizeTagQuantity(page.quantity ?? 1),
+        ...(oldLabel ? { giaGocText: oldLabel } : {}),
+        ...(newLabel ? { giaGiamText: newLabel } : {}),
     };
 };
 

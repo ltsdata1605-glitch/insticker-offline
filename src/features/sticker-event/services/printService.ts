@@ -4,7 +4,8 @@ import { qrSvg } from '../../tao-ma/maCode';
 import { openPrintPreview } from '../../../platform/printPreview';
 import { calculateDiscountPercent, normalizeTagQuantity } from '../utils/format';
 import { escapeHtml } from './batchImageExportService';
-import { CANVAS_HEIGHT, CANVAS_WIDTH, canvasTagCss, generateCanvasTagHTML, isCanvasTagStyle } from './canvasTagStyles';
+import { DEFAULT_WEEKEND_SUBTITLE, DEFAULT_WEEKEND_TITLE, canvasSizeOf, canvasTagCss, generateCanvasTagHTML, isCanvasTagStyle } from './canvasTagStyles';
+import { code128SvgDataUrl } from '../stickerprinter/BarcodeCanvas';
 import type { CanvasTagStyle } from './canvasTagStyles';
 
 /**
@@ -54,6 +55,10 @@ export interface PrintSettings {
   customSecondaryFontName?: string | null;
 
   stickerStyle: StickerStyle;
+
+  /** Kiểu Giá sốc cuối tuần: tiêu đề và dòng phụ in ở đầu tem. Không có thì dùng mặc định. */
+  stickerTitle?: string;
+  stickerSubtitle?: string;
 }
 
 export type StickerStyle = 'default' | 'modern' | CanvasTagStyle;
@@ -67,6 +72,8 @@ export const STICKER_STYLES: readonly { id: StickerStyle; label: string }[] = [
   { id: 'modern', label: 'Kiểu hiện đại' },
   { id: 'big', label: 'Kiểu giá to' },
   { id: 'coupon', label: 'Kiểu phiếu giảm giá' },
+  { id: 'weekend', label: 'Giá sốc cuối tuần' },
+  { id: 'octagon', label: 'Kiểu giảm sốc' },
 ];
 
 export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
@@ -355,24 +362,38 @@ const shortenAndFormatPrice = (priceString: string): string => {
 /** Các kiểu vẽ trên khung 800 x 540: tính sẵn số liệu rồi thu phóng cho vừa tem. */
 const generateCanvasStyleTagHTML = (style: CanvasTagStyle, product: Product, employeeName: string, settings: PrintSettings, qrCodeUrl: string): string => {
   const { width, height } = calculateTagDimensions(settings);
-  const scale = Math.min((width * 3.78) / CANVAS_WIDTH, (height * 3.78) / CANVAS_HEIGHT) * 0.95;
+  const isBill = settings.tagsPerPage === 80;
+  const canvas = canvasSizeOf(style, isBill ? undefined : { widthMm: width, heightMm: height });
+  // Tem lấp kín ô tem (trước thu nhỏ 95% nên chừa viền trắng); trừ 0,4% phòng làm tròn để không mất nét viền
+  const scale = Math.min((width * 3.78) / canvas.width, (height * 3.78) / canvas.height) * 0.996;
   const originalPrice = parseCurrency(product.giaGoc);
   const finalPrice = parseCurrency(product.giaGiam);
   const name = settings.showEmployeeName ? abbreviateName(employeeName) : '';
   const bonus = settings.showBonus && product.tongThuong > 0 ? `${Math.round(product.tongThuong / 1000)}` : '';
   const now = new Date();
   const timestamp = `${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })} ${now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`;
+  // Mã đã escape để in chữ; mã vạch cần mã gốc
+  const rawCode = product.msp.trim().replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
   return generateCanvasTagHTML(style, {
     name: product.sanPham.trim() || 'TÊN SẢN PHẨM',
     promotion: settings.showPromotion ? product.khuyenMai.trim() : '',
     originalPrice: settings.showOriginalPrice && originalPrice > finalPrice ? originalPrice : 0,
     finalPrice,
+    // Giá gõ kèm đơn vị ở tab Sticker (đã escape cùng sản phẩm)
+    originalLabel: product.giaGocText ?? '',
+    finalLabel: product.giaGiamText ?? '',
     discountPercent: calculateDiscountPercent(originalPrice, finalPrice),
     employeeInfo: [name, bonus].filter(Boolean).join(' - '),
     timestamp,
     qrCodeUrl: settings.showQrCode ? qrCodeUrl : '',
     scale,
-    isBill: settings.tagsPerPage === 80,
+    isBill,
+    canvas,
+    title: escapeHtml((settings.stickerTitle?.trim() || DEFAULT_WEEKEND_TITLE).toUpperCase()),
+    subtitle: escapeHtml((settings.stickerSubtitle ?? DEFAULT_WEEKEND_SUBTITLE).trim().toUpperCase()),
+    code: product.msp.trim(),
+    barcodeUrl: style === 'weekend' || style === 'octagon' ? code128SvgDataUrl(rawCode) : '',
+    printDate: now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }),
   });
 };
 

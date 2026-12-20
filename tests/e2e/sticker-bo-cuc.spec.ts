@@ -494,7 +494,11 @@ test('Tab Sticker: các kiểu làm nổi giá (không nền đen), chọn ở k
   await chooseMode(win, 'Sticker');
   const render = () => tagPreview(win).getByTestId('tag-render');
   const styles = await tagPreview(win).getByRole('group', { name: 'Kiểu sticker' }).getByRole('button').allInnerTexts();
-  expect(styles).toEqual(['Kiểu có sẵn', 'Kiểu hiện đại', 'Kiểu giá to', 'Kiểu phiếu giảm giá']);
+  expect(styles).toEqual(['Kiểu có sẵn', 'Kiểu hiện đại', 'Kiểu giá to', 'Kiểu phiếu giảm giá', 'Giá sốc cuối tuần', 'Kiểu giảm sốc']);
+  // Các kiểu nằm gọn trên một hàng
+  const tops = await tagPreview(win).getByRole('group', { name: 'Kiểu sticker' }).getByRole('button')
+    .evaluateAll((buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
 
   // Sáu kiểu mới đều không có mảng nền đen (in trắng đen tốn mực)
   for (const name of ['Kiểu giá to', 'Kiểu phiếu giảm giá']) {
@@ -518,6 +522,56 @@ test('Tab Sticker: các kiểu làm nổi giá (không nền đen), chọn ở k
   await expect(bold.locator('.ct-old.tag-ghost')).toHaveCount(1);
   await expect(bold.locator('.ct-price-big.tag-ghost')).toHaveCount(0);
   await win.getByLabel('Giá cũ').fill('5.490.000');
+
+  // Giá sốc cuối tuần: bấm thẳng vào tiêu đề, giá mới, khuyến mãi trên tem để sửa; Enter lưu, Esc bỏ
+  await tagPreview(win).getByRole('button', { name: 'Giá sốc cuối tuần' }).click();
+  const weekend = render().locator('.price-tag.style-weekend');
+  await expect(weekend).toHaveCount(1);
+  const inline = tagPreview(win).getByTestId('tag-inline-editor');
+  await weekend.locator('.ctw-title').click();
+  await expect(inline).toHaveValue('GIÁ SỐC CUỐI TUẦN');
+  await inline.fill('Sale cuối năm');
+  await inline.press('Enter');
+  await expect(inline).toHaveCount(0);
+  await expect(win.getByLabel('Tiêu đề')).toHaveValue('Sale cuối năm');
+  await expect(weekend.locator('.ctw-t2')).toHaveText('CUỐI NĂM');
+  await weekend.locator('.ctw-new').click();
+  await inline.fill('2.990');
+  await inline.press('Enter');
+  await expect(win.getByLabel('Giá mới (nghìn đồng)')).toHaveValue('2.990');
+  await expect(weekend.locator('.ctw-new')).toHaveText('2.990.000');
+  await weekend.locator('.ctw-promo').click();
+  await inline.fill('Không lưu');
+  await inline.press('Escape');
+  await expect(inline).toHaveCount(0);
+  await expect(weekend.locator('.ctw-promo')).not.toContainText('Không lưu');
+  await win.getByLabel('Giá mới (nghìn đồng)').fill('3.490');
+
+  // Kiểu giảm sốc: nền là ảnh khung bát giác (tải được), giá có chữ đ, bấm vào tên trên tem để sửa
+  await tagPreview(win).getByRole('button', { name: 'Kiểu giảm sốc' }).click();
+  const octagon = render().locator('.price-tag.style-octagon');
+  await expect(octagon).toHaveCount(1);
+  await expect.poll(() => octagon.locator('.cto-frame').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(2001);
+  await expect(octagon.locator('.cto-old')).toHaveText('5.490.000đ');
+  await expect(octagon.locator('.cto-new')).toHaveText('3.490.000đ');
+  await octagon.locator('.cto-name').click();
+  await inline.fill('Quạt đứng');
+  await inline.press('Enter');
+  await expect(win.getByLabel('Tên sản phẩm')).toHaveValue('Quạt đứng');
+  await expect(octagon.locator('.cto-name')).toHaveText('Quạt đứng');
+  // Gõ giá kèm đơn vị: tem in đúng đơn vị, số tự thêm dấu chấm
+  await win.getByLabel('Giá mới (nghìn đồng)').fill('990000đ');
+  await win.getByLabel('Giá mới (nghìn đồng)').blur();
+  await expect(win.getByLabel('Giá mới (nghìn đồng)')).toHaveValue('990.000đ');
+  await expect(octagon.locator('.cto-new')).toHaveText('990.000đ');
+  await octagon.locator('.cto-old').click();
+  await inline.fill('5,49 Triệu');
+  await inline.press('Enter');
+  await expect(win.getByLabel('Giá cũ')).toHaveValue('5,49 Triệu');
+  await expect(octagon.locator('.cto-old')).toHaveText('5,49 Triệu');
+  expect(await octagon.locator('.cto-new span').evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Oswald');
+  await win.getByLabel('Giá cũ').fill('5.490.000');
+  await win.getByLabel('Giá mới (nghìn đồng)').fill('3.490');
 
   // Chọn kiểu Giá to ngay trong hộp in; mọi bố cục tem đều nằm gọn trong trang
   for (const [layout, label] of [[16, /^16 Sticker \/ Trang/], [80, /Máy in bill/]] as const) {

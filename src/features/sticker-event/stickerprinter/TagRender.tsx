@@ -104,14 +104,42 @@ interface TagRenderProps {
      */
     fit?: 'width' | 'contain';
     className?: string;
+    /**
+     * Các phần bấm vào để sửa ngay trên tem, theo thuộc tính data-edit trong HTML tem (title, old, new, promotion…). Bấm thì
+     * hiện ô nhập đè lên phần đó; Enter hoặc bấm ra ngoài thì lưu, Esc thì bỏ. Chỉ dùng cho tem đầu tiên.
+     */
+    editable?: Record<string, TagEditableField>;
+}
+
+export interface TagEditableField {
+    value: string;
+    onCommit: (value: string) => void;
+    /** Tên ô, hiện ở gợi ý khi rê chuột. */
+    label: string;
+    placeholder?: string;
+    inputMode?: 'numeric' | 'text';
+}
+
+interface EditingState {
+    key: string;
+    value: string;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
 }
 
 /**
  * Hiện tem đúng như bản in (cùng HTML và CSS), thu nhỏ theo chiều rộng khung. CSS bản in đặt trong shadow DOM để không
  * lẫn với giao diện app.
  */
-export const TagRender: React.FC<TagRenderProps> = ({ products, settings, employeeName, ghostAlternative, width, fit = 'width', className }) => {
+export const TagRender: React.FC<TagRenderProps> = ({ products, settings, employeeName, ghostAlternative, width, fit = 'width', className, editable }) => {
     const hostRef = useRef<HTMLDivElement>(null);
+    const outerRef = useRef<HTMLDivElement>(null);
+    const [editing, setEditing] = useState<EditingState | null>(null);
+    const editableRef = useRef(editable);
+    editableRef.current = editable;
+    const editableKeys = editable ? Object.keys(editable).sort().join(',') : '';
     const [preview, setPreview] = useState<PriceTagPreview | null>(null);
     const [box, setBox] = useState({ width: 0, height: 0 });
 
@@ -163,6 +191,10 @@ export const TagRender: React.FC<TagRenderProps> = ({ products, settings, employ
             /* Đường cắt nét đứt chỉ cần trên giấy (giữa các tem); xem trước một tem thì trông như viền thừa */
             .tag-preview-stack .price-tag::after { display: none; }
             .${GHOST_CLASS} { opacity: 0.22; }
+            .tag-editable .price-tag:first-child [data-edit] { cursor: text; }
+            .tag-editable .price-tag:first-child [data-edit]:hover { outline: 3px dashed #0284c7; outline-offset: 2px; }
+            /* Ghi đè phần mờ: rê chuột vào phần chưa nhập vẫn thấy rõ chỗ bấm */
+            .tag-editable .price-tag:first-child [data-edit]:hover.${GHOST_CLASS} { opacity: 0.5; }
         </style><div class="tag-preview-stack ${preview.sizeClass}">${preview.tags.join('')}</div>`;
         const stack = root.querySelector<HTMLElement>('.tag-preview-stack');
         if (!stack) return;
@@ -178,5 +210,88 @@ export const TagRender: React.FC<TagRenderProps> = ({ products, settings, employ
         stack.style.zoom = String(zoom);
     }, [preview, shownWidth, boxHeight]);
 
-    return <div ref={hostRef} className={className} data-testid="tag-render" />;
+    // Bật khung rê chuột cho các phần sửa được, theo đúng danh sách phần đang cho sửa
+    useEffect(() => {
+        const host = hostRef.current;
+        const stack = host?.shadowRoot?.querySelector<HTMLElement>('.tag-preview-stack');
+        if (!stack) return;
+        stack.classList.toggle('tag-editable', !!editableKeys);
+        const keys = new Set(editableKeys.split(',').filter(Boolean));
+        stack.querySelectorAll<HTMLElement>('.price-tag:first-child [data-edit]').forEach((el) => {
+            const field = editableRef.current?.[el.dataset.edit ?? ''];
+            if (keys.has(el.dataset.edit ?? '') && field) el.title = `Bấm để sửa ${field.label}`;
+            else el.removeAttribute('data-edit');
+        });
+    }, [preview, shownWidth, boxHeight, editableKeys]);
+
+    useEffect(() => {
+        const host = hostRef.current;
+        const root = host?.shadowRoot;
+        if (!root || !editableKeys) return;
+        const onClick = (event: Event) => {
+            const target = (event.target as HTMLElement | null)?.closest<HTMLElement>('.price-tag:first-child [data-edit]');
+            const outer = outerRef.current;
+            const field = target ? editableRef.current?.[target.dataset.edit ?? ''] : undefined;
+            if (!target || !outer || !field) return;
+            const box = target.getBoundingClientRect();
+            const frame = outer.getBoundingClientRect();
+            setEditing({
+                key: target.dataset.edit ?? '',
+                value: field.value,
+                left: box.left - frame.left + outer.scrollLeft,
+                top: box.top - frame.top + outer.scrollTop,
+                width: box.width,
+                height: box.height,
+            });
+        };
+        root.addEventListener('click', onClick);
+        return () => root.removeEventListener('click', onClick);
+    }, [preview, editableKeys]);
+
+    const commit = (state: EditingState) => {
+        setEditing(null);
+        const field = editableRef.current?.[state.key];
+        if (field && state.value !== field.value) field.onCommit(state.value);
+    };
+
+    const field = editing ? editable?.[editing.key] : undefined;
+    // Ô nhập ít nhất đủ rộng, đủ cao để gõ thoải mái; chữ cỡ vừa với phần đang sửa
+    const inputWidth = editing ? Math.max(editing.width, 180) : 0;
+    const inputHeight = editing ? Math.max(Math.min(editing.height, 64), 36) : 0;
+
+    return (
+        <div ref={outerRef} className={`relative ${className ?? ''}`}>
+            <div ref={hostRef} className="h-full w-full" data-testid="tag-render" />
+            {editing && field && (
+                <input
+                    autoFocus
+                    aria-label={field.label}
+                    data-testid="tag-inline-editor"
+                    value={editing.value}
+                    inputMode={field.inputMode}
+                    placeholder={field.placeholder}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                    onBlur={() => commit(editing)}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            commit(editing);
+                        } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setEditing(null);
+                        }
+                    }}
+                    className="absolute z-10 rounded-md border-2 border-sky-500 bg-white px-2 text-center font-bold text-slate-900 shadow-lg outline-none"
+                    style={{
+                        left: editing.left + (editing.width - inputWidth) / 2,
+                        top: editing.top + (editing.height - inputHeight) / 2,
+                        width: inputWidth,
+                        height: inputHeight,
+                        fontSize: Math.max(14, Math.min(inputHeight * 0.55, 30)),
+                    }}
+                />
+            )}
+        </div>
+    );
 };

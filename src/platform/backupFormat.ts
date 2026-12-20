@@ -27,6 +27,9 @@ export const SETTING_KEYS = [
   'stickerTagEmployeeName',
   // Kiểu tem của tab Sticker (riêng với tab Event)
   'stickerTagStyle',
+  // Tiêu đề, dòng phụ của kiểu Giá sốc cuối tuần (tab Sticker)
+  'stickerTagTitle',
+  'stickerTagSubtitle',
   'printSettings',
   'modernPositions',
   'globalFont',
