@@ -683,14 +683,17 @@ test('Tab Sticker: tem in bung sát đường cắt ở mọi bố cục, không
       await pressPrint(win);
       await layoutDialog(win).getByRole('button', { name: new RegExp(`^${layout} Sticker / Trang`) }).click();
       await printSummary(win);
-      const gaps = await evalInPrintDoc<{ x: number[]; y: number[] }>(s, `(() => {
+      const gaps = await evalInPrintDoc<{ x: number[]; y: number[]; edge: number[] }>(s, `(() => {
         const mm = 96 / 25.4;
         const tag = document.querySelector('.price-tag');
         const box = (tag.querySelector('.modern-outer-border, .ct-tag, .inner-border')).getBoundingClientRect();
         const v = [...document.querySelectorAll('.cut-v')].map((l) => l.getBoundingClientRect().left);
         const h = [...document.querySelectorAll('.cut-h')].map((l) => l.getBoundingClientRect().top);
-        return { x: [(box.left - v[0]) / mm, (v[1] - box.right) / mm], y: [(box.top - h[0]) / mm, (h[1] - box.bottom) / mm] };
+        const page = document.querySelector('.print-page').getBoundingClientRect();
+        return { x: [(box.left - v[0]) / mm, (v[1] - box.right) / mm], y: [(box.top - h[0]) / mm, (h[1] - box.bottom) / mm], edge: [(v[0] - page.left) / mm, (h[0] - page.top) / mm] };
       })()`);
+      // Lề giấy nhỏ nhất mà máy in laser còn in được (không in được khoảng 4,3 mm sát mép)
+      expect(gaps.edge.every((edge) => edge >= 4.4 && edge <= 4.6), `${style}, ${layout} tem: ${JSON.stringify(gaps)}`).toBe(true);
       // Khung bát giác vuông nên chỉ sát trên dưới
       const sides = style === 'Kiểu giảm sốc' ? gaps.y : [...gaps.x, ...gaps.y];
       expect(sides.every((gap) => gap >= 0.3 && gap <= 1.4), `${style}, ${layout} tem: ${JSON.stringify(gaps)}`).toBe(true);

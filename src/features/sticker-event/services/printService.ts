@@ -121,11 +121,11 @@ const getLayoutConfig = (tagsPerPage: PrintSettings['tagsPerPage']) => {
 }
 
 /**
- * Lề trang và khe giữa các tem (mm). Khe chỉ 1 mm, đường cắt nằm giữa khe nên tem bung sát đường cắt; lề 8,5 mm để đường cắt
- * ngoài cùng cách mép giấy 8 mm (máy in không in được sát mép giấy).
+ * Lề trang và khe giữa các tem (mm). Khe chỉ 1 mm, đường cắt nằm giữa khe nên tem bung sát đường cắt; lề 5 mm để tem to nhất
+ * mà không mất viền: máy in laser không in được khoảng 4,3 mm sát mép giấy, đường cắt ngoài cùng cách mép 4,5 mm.
  */
 const pageSpacing = (tagsPerPage: PrintSettings['tagsPerPage']) =>
-    tagsPerPage === 80 ? { pageMargin: 2, tagGap: 0 } : { pageMargin: 8.5, tagGap: 1 };
+    tagsPerPage === 80 ? { pageMargin: 2, tagGap: 0 } : { pageMargin: 5, tagGap: 1 };
 
 const calculateTagDimensions = (settings: PrintSettings) => {
     const { cols, rows, orientation } = getLayoutConfig(settings.tagsPerPage);

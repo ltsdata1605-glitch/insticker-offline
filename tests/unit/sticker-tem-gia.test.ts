@@ -170,7 +170,7 @@ describe('Đường cắt trên trang tem', () => {
     // Đường giữa nằm đúng giữa trang, đường ngoài cùng cách mép giấy 8 mm
     const middle = num(cut[1].style, 'left');
     expect(middle).toBeCloseTo(105, 1);
-    expect(num(cut[0].style, 'left')).toBe(8);
+    expect(num(cut[0].style, 'left')).toBe(4.5);
   });
 
   it('hàng cuối thiếu tem: đường dưới và đường dọc thừa ngắn lại', () => {
