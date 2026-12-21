@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '../../components/shared/ui/toast';
 import { napPhongGoogle, PHONG_GOOGLE } from '../../components/shared/ui/googleFonts';
 
@@ -130,6 +130,18 @@ export default function StickerPrinterView() {
     // Đang mở Kiểm hàng thì màn này vẫn giữ trạng thái nhưng không được đặt nút lên thanh trên
     const moduleActive = useActiveTab().activeTab === 'tools-print-sticker';
     const tag = useTagPrintSettings(isTagMode);
+    // Tab Sticker: phải nhập Người in rồi mới in được. Chưa nhập thì báo và đưa con trỏ về ô Người in
+    const employeeInputRef = useRef<HTMLInputElement>(null);
+    const [employeeMissing, setEmployeeMissing] = useState(false);
+    const printChecked: typeof handlePrint = (options) => {
+        if (isTagMode && !tag.employeeName.trim()) {
+            setEmployeeMissing(true);
+            toast.error('Nhập Người in (mã hoặc tên) trước khi in.');
+            employeeInputRef.current?.focus();
+            return;
+        }
+        handlePrint(options);
+    };
     // Ô tìm sticker đã thêm (tab Sticker): lọc dải ảnh bên trái theo tên hoặc mã
     const [stripQuery, setStripQuery] = useState('');
     const stripMatches = useMemo(
@@ -241,9 +253,15 @@ export default function StickerPrinterView() {
                             ghostAlternative={tagPreviewGhost}
                             settings={tag.settings}
                             employeeName={tag.employeeName}
-                            onEmployeeNameChange={tag.setEmployeeName}
+                            onEmployeeNameChange={(name) => {
+                                setEmployeeMissing(false);
+                                tag.setEmployeeName(name);
+                            }}
+                            employeeInputRef={employeeInputRef}
+                            employeeMissing={employeeMissing}
                             onTitleChange={tag.setTitle}
                             onSubtitleChange={tag.setSubtitle}
+                            onFontScaleChange={tag.setFontScale}
                             onStickerStyleChange={tag.setStickerStyle}
                             listSearch={stripSearchActive && manualPages.length > 0 ? {
                                 value: stripQuery,
@@ -343,7 +361,7 @@ export default function StickerPrinterView() {
                     printHistory={printHistory}
                     showHistory={showHistory}
                     setShowHistory={setShowHistory}
-                    handlePrint={handlePrint}
+                    handlePrint={printChecked}
                     addCurrentPage={addCurrentPage}
                     handleTemplateUpload={handleTemplateUpload}
                     downloadTemplate={downloadTemplate}

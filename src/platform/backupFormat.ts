@@ -29,7 +29,7 @@ export const SETTING_KEYS = [
   'stickerTagStyle',
   // Tiêu đề, dòng phụ của kiểu Giá sốc cuối tuần (tab Sticker)
   'stickerTagTitle',
-  'stickerTagSubtitle',
+  'stickerTagSubtitle', 'stickerTagFontScale',
   'printSettings',
   'modernPositions',
   'globalFont',

@@ -118,7 +118,15 @@ export interface TagEditableField {
     label: string;
     placeholder?: string;
     inputMode?: 'numeric' | 'text';
+    /** Có thì ô sửa có nút thu nhỏ, phóng to chữ của ô này (1 là cỡ tự tính). */
+    fontScale?: number;
+    onFontScale?: (scale: number) => void;
 }
+
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 2.5;
+const SCALE_STEP = 0.1;
+const clampScale = (scale: number) => Math.max(MIN_SCALE, Math.min(MAX_SCALE, Math.round(scale * 100) / 100));
 
 interface EditingState {
     key: string;
@@ -263,34 +271,57 @@ export const TagRender: React.FC<TagRenderProps> = ({ products, settings, employ
         <div ref={outerRef} className={`relative ${className ?? ''}`}>
             <div ref={hostRef} className="h-full w-full" data-testid="tag-render" />
             {editing && field && (
-                <input
-                    autoFocus
-                    aria-label={field.label}
-                    data-testid="tag-inline-editor"
-                    value={editing.value}
-                    inputMode={field.inputMode}
-                    placeholder={field.placeholder}
-                    onFocus={(e) => e.currentTarget.select()}
-                    onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-                    onBlur={() => commit(editing)}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                            e.preventDefault();
-                            commit(editing);
-                        } else if (e.key === 'Escape') {
-                            e.preventDefault();
-                            setEditing(null);
-                        }
-                    }}
-                    className="absolute z-10 rounded-md border-2 border-sky-500 bg-white px-2 text-center font-bold text-slate-900 shadow-lg outline-none"
-                    style={{
-                        left: editing.left + (editing.width - inputWidth) / 2,
-                        top: editing.top + (editing.height - inputHeight) / 2,
-                        width: inputWidth,
-                        height: inputHeight,
-                        fontSize: Math.max(14, Math.min(inputHeight * 0.55, 30)),
-                    }}
-                />
+                <>
+                    <input
+                        autoFocus
+                        aria-label={field.label}
+                        data-testid="tag-inline-editor"
+                        value={editing.value}
+                        inputMode={field.inputMode}
+                        placeholder={field.placeholder}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                        onBlur={() => commit(editing)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                commit(editing);
+                            } else if (e.key === 'Escape') {
+                                e.preventDefault();
+                                setEditing(null);
+                            }
+                        }}
+                        className="absolute z-10 rounded-md border-2 border-sky-500 bg-white px-2 text-center font-bold text-slate-900 shadow-lg outline-none"
+                        style={{
+                            left: editing.left + (editing.width - inputWidth) / 2,
+                            top: editing.top + (editing.height - inputHeight) / 2,
+                            width: inputWidth,
+                            height: inputHeight,
+                            fontSize: Math.max(14, Math.min(inputHeight * 0.55, 30)),
+                        }}
+                    />
+                    {field.onFontScale && (
+                        // Bấm nút không làm ô nhập mất con trỏ (mất con trỏ là lưu và đóng ô sửa)
+                        <div
+                            data-testid="tag-font-size"
+                            onMouseDown={(e) => e.preventDefault()}
+                            className="absolute z-20 flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1 py-0.5 text-xs font-semibold text-slate-700 shadow-lg"
+                            style={{ left: editing.left + editing.width / 2, top: editing.top + (editing.height - inputHeight) / 2 - 34, transform: 'translateX(-50%)' }}
+                        >
+                            <span className="px-1 text-slate-500">Cỡ chữ</span>
+                            <button type="button" aria-label="Thu nhỏ chữ" className="h-6 w-6 rounded hover:bg-slate-100 disabled:opacity-40"
+                                disabled={(field.fontScale ?? 1) <= MIN_SCALE}
+                                onClick={() => field.onFontScale?.(clampScale((field.fontScale ?? 1) - SCALE_STEP))}>−</button>
+                            <span className="w-10 text-center tabular-nums" data-testid="tag-font-size-value">{Math.round((field.fontScale ?? 1) * 100)}%</span>
+                            <button type="button" aria-label="Phóng to chữ" className="h-6 w-6 rounded hover:bg-slate-100 disabled:opacity-40"
+                                disabled={(field.fontScale ?? 1) >= MAX_SCALE}
+                                onClick={() => field.onFontScale?.(clampScale((field.fontScale ?? 1) + SCALE_STEP))}>+</button>
+                            <button type="button" className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+                                disabled={(field.fontScale ?? 1) === 1}
+                                onClick={() => field.onFontScale?.(1)}>Mặc định</button>
+                        </div>
+                    )}
+                </>
             )}
         </div>
     );

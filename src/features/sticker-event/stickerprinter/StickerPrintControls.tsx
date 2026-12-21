@@ -186,10 +186,10 @@ export const StickerPrintControls: React.FC<StickerPrintControlsProps> = ({
 
     // Gọn để vừa khung ở cửa sổ nhỏ nhất (1100 x 680) mà không có thanh cuộn
     const guideItems: { lead: string; text: React.ReactNode }[] = choosesLayoutOnPrint ? [
-        { lead: 'Khi bấm in', text: <>Chọn <strong>kiểu</strong> và <strong>bố cục</strong> (1 đến 24 tem mỗi trang A4 hoặc máy in bill 80mm), xem trước rồi bấm <strong>In ngay</strong>. Danh sách <strong>tự lưu vào Lịch sử</strong>.</> },
+        { lead: 'Khi bấm in', text: <>Nhập <strong>Người in</strong> trước. Chọn <strong>kiểu</strong> và <strong>bố cục</strong> (1 đến 24 tem mỗi trang A4 hoặc máy in bill 80mm), xem trước rồi bấm <strong>In ngay</strong>. Danh sách <strong>tự lưu vào Lịch sử</strong>.</> },
         { lead: 'Nhập file giá', text: <><strong>Nhập file</strong> nhận cả bảng giá ERP mẫu 81 của tab Event (nhiều file một lần): <strong>mọi sản phẩm</strong> thành sticker, mã đã có thì cập nhật giá.</> },
         { lead: 'Tìm và chọn', text: 'Gõ tên hoặc mã ở ô cạnh Kiểu sticker để lọc ảnh bên trái, tick ô dưới ảnh rồi bấm In đã chọn.' },
-        { lead: 'Kiểu sticker', text: 'Chọn ngay trên khung xem trước. Kiểu giá to và Kiểu phiếu giảm giá in trắng đen ít tốn mực.' },
+        { lead: 'Kiểu sticker', text: 'Chọn ngay trên khung xem trước. Bấm vào chữ trên tem để sửa nội dung và cỡ chữ.' },
         { lead: 'Sửa và thêm', text: 'Sửa ở các ô dưới tem, có mã thì tem in QR. Bấm Thêm để đưa vào danh sách, các ô để trống cho sticker sau.' },
     ] : stickerType === 'draw' ? [
         { lead: 'Khi bấm in', text: <>App tự đặt khổ <strong>A4</strong>, <strong>không lề</strong>, <strong>có in nền</strong>. Xem trước rồi bấm <strong>In ngay</strong>.</> },

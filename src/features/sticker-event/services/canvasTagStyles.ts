@@ -1,13 +1,13 @@
 /**
- * Các kiểu tem Giá to, Phiếu giảm giá và Giá sốc cuối tuần, vẽ trên khung cố định 800 x 540 rồi thu phóng cho vừa tem như kiểu hiện đại, nên cùng
- * một bố cục dùng được cho 1 đến 24 tem mỗi trang và máy in bill.
+ * Các kiểu tem Giá sốc cuối tuần và Giảm sốc, vẽ trên khung cố định rồi thu phóng cho vừa tem như kiểu hiện đại, nên cùng một
+ * bố cục dùng được cho 1 đến 24 tem mỗi trang và máy in bill.
  *
- * In trắng đen nên không dùng nền đen hay mảng tô lớn (tốn mực): chỉ chữ đen, đường viền và nét gạch trên nền trắng.
+ * In trắng đen nên hạn chế nền đen hay mảng tô lớn (tốn mực): chủ yếu chữ đen, đường viền và nét gạch trên nền trắng.
  */
 export const CANVAS_WIDTH = 800;
 export const CANVAS_HEIGHT = 540;
 
-export type CanvasTagStyle = 'big' | 'coupon' | 'weekend' | 'octagon';
+export type CanvasTagStyle = 'weekend' | 'octagon';
 
 /** Khung vẽ của từng kiểu: kiểu Giảm sốc dùng ảnh khung bát giác vuông nên vẽ trên khung 540 x 540. */
 export const canvasSizeOf = (style: CanvasTagStyle, tag?: { widthMm: number; heightMm: number }): { width: number; height: number } => {
@@ -34,11 +34,11 @@ export interface CanvasTagData {
     /** Giá gõ kèm đơn vị (đã escape, VD "5,49 Triệu"): in đúng chữ này thay cho số tự định dạng. */
     originalLabel?: string;
     finalLabel?: string;
-    discountPercent: number;
+    /** Phóng to, thu nhỏ chữ từng ô theo data-edit (1 là cỡ tự tính), người dùng chỉnh khi bấm vào ô trên tem. */
+    fontScale?: Record<string, number>;
     /** Tên người in (và thưởng nếu bật), đã escape. */
     employeeInfo: string;
     timestamp: string;
-    qrCodeUrl: string;
     /** Tỉ lệ thu phóng khung 800 x 540 cho vừa tem. */
     scale: number;
     /** Máy in bill: tem cao theo nội dung, phải đặt chiều cao bằng khung đã thu nhỏ. */
@@ -57,11 +57,10 @@ export interface CanvasTagData {
 
 const money = (value: number) => new Intl.NumberFormat('vi-VN').format(value);
 
-/** "3.490.000" thành "3.490" và ".000đ" để phần nghìn đồng in nhỏ. */
-const splitPrice = (value: number): { big: string; small: string } => {
-    const text = money(value);
-    const lastDot = text.lastIndexOf('.');
-    return lastDot === -1 ? { big: text, small: 'đ' } : { big: text.slice(0, lastDot), small: `${text.slice(lastDot)}đ` };
+/** Cỡ chữ đã nhân hệ số người dùng chọn cho ô `key`. */
+const scaled = (data: CanvasTagData, key: string, px: number): number => {
+    const factor = data.fontScale?.[key];
+    return factor && Number.isFinite(factor) ? Math.max(6, Math.round(px * factor)) : px;
 };
 
 /** Bề rộng ước tính theo em của chữ số đậm (phông hẹp Oswald): đủ để chọn cỡ chữ không tràn. */
@@ -71,44 +70,12 @@ const widthEm = (text: string): number =>
 const fitPx = (text: string, widthPx: number, maxPx: number, minPx = 12): number =>
     Math.max(minPx, Math.min(maxPx, Math.floor((widthPx / Math.max(widthEm(text), 0.1)) * 0.94)));
 
-/** Cỡ giá mới: phần nghìn nhỏ bằng `smallRatio` phần chính, cả hai vừa bề rộng cho trước. */
-const fitPricePx = (big: string, small: string, widthPx: number, maxPx: number, smallRatio: number): number =>
-    Math.max(24, Math.min(maxPx, Math.floor((widthPx / (widthEm(big) + widthEm(small) * smallRatio + 0.1)) * 0.94)));
-
 /** Cỡ chữ cho đoạn chữ in hoa đậm tối đa 2 dòng, giãn dòng 1,2, trong khung rộng x cao cho trước. */
 const twoLinePx = (text: string, widthPx: number, heightPx: number, maxPx: number, minPx = 18): number => {
     const length = Math.max(text.length, 1);
     const byWidth = Math.floor((widthPx * 2) / (length * 0.56));
     return Math.max(minPx, Math.min(maxPx, byWidth, Math.floor(heightPx / 2.45)));
 };
-
-const priceHtml = (value: number, bigPx: number, smallRatio: number): string => {
-    const { big, small } = splitPrice(value);
-    return `<span class="ct-price">`
-        + `<span class="ct-price-big modern-primary-font" style="font-size:${bigPx}px">${big}</span>`
-        + `<span class="ct-price-small modern-primary-font" style="font-size:${Math.round(bigPx * smallRatio)}px">${small}</span>`
-        + `</span>`;
-};
-
-/** Giá gốc gạch ngang. */
-const oldPriceHtml = (value: number, widthPx: number, maxPx: number): string =>
-    `<span class="ct-old modern-primary-font" style="font-size:${fitPx(`${money(value)}đ`, widthPx, maxPx)}px">${money(value)}đ</span>`;
-
-const promoHtml = (promotion: string, widthPx: number, heightPx: number, maxPx: number): string =>
-    `<p class="ct-promo modern-primary-font" style="font-size:${twoLinePx(promotion, widthPx, heightPx, maxPx, 14)}px">${promotion}</p>`;
-
-const nameHtml = (name: string, widthPx: number, heightPx: number, maxPx: number): string =>
-    `<h1 class="ct-name" style="font-size:${twoLinePx(name, widthPx, heightPx, maxPx)}px">${name}</h1>`;
-
-/** Góc chân tem: mã QR cao gần bằng chân tem cho dễ quét, tên người in và giờ in xếp bên trái QR. */
-const infoBlock = (data: CanvasTagData): string => `
-    <div class="ct-info">
-        <div class="ct-meta-col">
-            ${data.employeeInfo ? `<p class="ct-meta">${data.employeeInfo}</p>` : ''}
-            <p class="ct-meta ct-time">${data.timestamp}</p>
-        </div>
-        ${data.qrCodeUrl ? `<img alt="QR" class="ct-qr" src="${data.qrCodeUrl}"/>` : ''}
-    </div>`;
 
 const wrap = (style: CanvasTagStyle, data: CanvasTagData, inner: string): string => {
     const size = data.canvas ?? canvasSizeOf(style);
@@ -120,49 +87,6 @@ const wrap = (style: CanvasTagStyle, data: CanvasTagData, inner: string): string
         </div>
     </div>`;
 };
-
-const percentBadge = (data: CanvasTagData, widthPx: number, maxPx: number, fallback: string): string => data.discountPercent > 0
-    ? `<span class="ct-badge-label">GIẢM</span><span class="ct-badge-value modern-primary-font" style="font-size:${fitPx(`${data.discountPercent}%`, widthPx, maxPx)}px">${data.discountPercent}%</span>`
-    : `<span class="ct-badge-value modern-primary-font" style="font-size:${Math.round(maxPx * 0.62)}px">${fallback}</span>`;
-
-/** Giá to: giá mới chiếm gần hết tem, tên và giá gốc gọn ở hàng trên. */
-const bigTag = (data: CanvasTagData): string => {
-    const hasOriginal = data.originalPrice > 0;
-    const { big, small } = splitPrice(data.finalPrice);
-    return wrap('big', data, `
-        <div class="ct-tag ctg">
-            <div class="ctg-top">
-                <div class="ct-center ct-left ctg-name">${nameHtml(data.name, hasOriginal ? 470 : 720, 88, 40)}</div>
-                ${hasOriginal ? `
-                <div class="ct-stack ct-stack-center ctg-old">
-                    ${oldPriceHtml(data.originalPrice, 220, 44)}
-                    ${data.discountPercent > 0 ? `<span class="ct-pill ct-pill-sm modern-primary-font">GIẢM ${data.discountPercent}%</span>` : ''}
-                </div>` : ''}
-            </div>
-            <div class="ct-center ctg-price">${priceHtml(data.finalPrice, fitPricePx(big, small, 740, 300, 0.3), 0.3)}</div>
-            <div class="ct-foot ctg-foot">${promoHtml(data.promotion, 620, 70, 30)}${infoBlock(data)}</div>
-        </div>`);
-};
-
-/** Phiếu giảm giá: viền nét đứt có kéo cắt, cuống phiếu ghi % giảm, thân phiếu ghi tên và giá. */
-const couponTag = (data: CanvasTagData): string => {
-    const hasOriginal = data.originalPrice > 0;
-    const { big, small } = splitPrice(data.finalPrice);
-    return wrap('coupon', data, `
-        <div class="ct-tag ctp">
-            <span class="ctp-scissors" aria-hidden="true">✂</span>
-            <div class="ctp-stub">
-                ${percentBadge(data, 150, 96, 'GIÁ<br/>TỐT')}
-                ${hasOriginal ? `<span class="ct-label ctp-stub-label">GIÁ GỐC</span>${oldPriceHtml(data.originalPrice, 160, 34)}` : `<span class="ct-label ctp-stub-label">HÔM NAY</span>`}
-            </div>
-            <div class="ctp-main">
-                <div class="ct-center ct-left ctp-name">${nameHtml(data.name, 520, 104, 44)}</div>
-                <div class="ct-stack ctp-price"><span class="ct-label">GIÁ ƯU ĐÃI</span>${priceHtml(data.finalPrice, fitPricePx(big, small, 520, 196, 0.32), 0.32)}</div>
-                <div class="ct-foot ctp-foot">${promoHtml(data.promotion, 400, 70, 28)}${infoBlock(data)}</div>
-            </div>
-        </div>`);
-};
-
 
 /** Hộp quà mở nắp có thẻ SALE, chữ trắng trên nền đen, vẽ bằng SVG cho nét in sắc. */
 const GIFT_SVG = `<svg class="ctw-gift-svg" viewBox="0 0 130 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -195,7 +119,7 @@ const plainMoney = (value: number) => money(value);
  * Tiêu đề: từ 3 chữ trở lên thì tách làm hai như mẫu (nửa đầu nhỏ, có dòng phụ nền đen bên dưới; nửa sau to). Gõ dấu | để tự
  * chọn chỗ tách. Ít chữ hơn thì một dòng to, dòng phụ nằm dưới.
  */
-const weekendTitleHtml = (rawTitle: string, rawSubtitle: string): string => {
+const weekendTitleHtml = (rawTitle: string, rawSubtitle: string, titleScale = 1, subScale = 1): string => {
     const title = rawTitle.trim() || DEFAULT_WEEKEND_TITLE;
     const subtitle = rawSubtitle.trim();
     const width = 600;
@@ -212,13 +136,13 @@ const weekendTitleHtml = (rawTitle: string, rawSubtitle: string): string => {
         }
     }
     const sub = (fontPx: number, widthPx: number) => subtitle
-        ? `<span class="ctw-sub" data-edit="subtitle" style="font-size:${Math.max(10, Math.min(fontPx, Math.floor(((widthPx - 16) / titleEm(subtitle)) * 0.96)))}px">${subtitle}</span>`
+        ? `<span class="ctw-sub" data-edit="subtitle" style="font-size:${Math.round(Math.max(10, Math.min(fontPx, Math.floor(((widthPx - 16) / titleEm(subtitle)) * 0.96))) * subScale)}px">${subtitle}</span>`
         : '';
     if (!first || !second) {
         const text = first || second;
         const px = Math.max(24, Math.min(subtitle ? 72 : 88, Math.floor((width / titleEm(text)) * 0.96)));
         const textWidth = Math.min(width, titleEm(text) * px);
-        return `<div class="ctw-title-col"><span class="ctw-t2" style="font-size:${px}px">${text}</span>${sub(Math.round(px * 0.4), Math.max(textWidth, 300))}</div>`;
+        return `<div class="ctw-title-col"><span class="ctw-t2" style="font-size:${Math.round(px * titleScale)}px">${text}</span>${sub(Math.round(px * 0.4), Math.max(textWidth, 300))}</div>`;
     }
     // Nửa sau to gấp 1,8 nửa đầu. Dòng phụ cao khoảng nửa chữ nửa đầu và được rộng hơn nửa đầu, nên cột trái rộng bằng
     // phần rộng hơn trong hai dòng; cả hàng và khe 20px vừa bề ngang.
@@ -230,8 +154,8 @@ const weekendTitleHtml = (rawTitle: string, rawSubtitle: string): string => {
     // Nửa đầu ngắn hơn dòng phụ (như "SALE") thì phóng to cho rộng bằng dòng phụ, tới 70% cỡ nửa sau
     const leftWidth = leftEm * basePx;
     const firstPx = Math.max(basePx, Math.min(Math.round(secondPx * 0.7), Math.floor((leftWidth / titleEm(first)) * 0.97)));
-    return `<div class="ctw-title-col ctw-first"><span class="ctw-t1" style="font-size:${firstPx}px">${first}</span>${sub(Math.round(basePx * subRatio), leftWidth)}</div>`
-        + `<span class="ctw-t2" style="font-size:${secondPx}px">${second}</span>`;
+    return `<div class="ctw-title-col ctw-first"><span class="ctw-t1" style="font-size:${Math.round(firstPx * titleScale)}px">${first}</span>${sub(Math.round(basePx * subRatio), leftWidth)}</div>`
+        + `<span class="ctw-t2" style="font-size:${Math.round(secondPx * titleScale)}px">${second}</span>`;
 };
 
 /** Giá sốc cuối tuần: đầu tem hộp quà và tiêu đề, giữa là giá gốc gạch ngang và giá mới thật to, chân tem hai ô khuyến mãi và mã vạch. */
@@ -246,15 +170,15 @@ const weekendTag = (data: CanvasTagData): string => {
         <div class="ct-tag ctw">
             <div class="ctw-head">
                 <div class="ctw-gift">${GIFT_SVG}</div>
-                <div class="ctw-title" data-edit="title">${weekendTitleHtml(data.title ?? '', data.subtitle ?? '')}</div>
+                <div class="ctw-title" data-edit="title">${weekendTitleHtml(data.title ?? '', data.subtitle ?? '', data.fontScale?.title ?? 1, data.fontScale?.subtitle ?? 1)}</div>
             </div>
             <div class="ctw-body">
-                ${hasOriginal ? `<div class="ctw-old-row" data-edit="old"><span class="ctw-old ctw-num" style="font-size:${fitPx(oldText, 520, 92, 24)}px">${oldText}</span></div>` : ''}
-                <span class="ctw-new ctw-num" data-edit="new" style="font-size:${finalPx}px">${finalText}</span>
+                ${hasOriginal ? `<div class="ctw-old-row" data-edit="old"><span class="ctw-old ctw-num" style="font-size:${scaled(data, 'old', fitPx(oldText, 520, 92, 24))}px">${oldText}</span></div>` : ''}
+                <span class="ctw-new ctw-num" data-edit="new" style="font-size:${scaled(data, 'new', finalPx)}px">${finalText}</span>
                 <p class="ctw-meta">${meta}</p>
             </div>
             <div class="ctw-foot">
-                <div class="ctw-box ctw-promo" data-edit="${data.promotion ? 'promotion' : 'name'}"><p class="ctw-promo-text ctw-num" style="font-size:${twoLinePx(leftText, 900, 50, 26, 12)}px">${leftText}</p></div>
+                <div class="ctw-box ctw-promo" data-edit="${data.promotion ? 'promotion' : 'name'}"><p class="ctw-promo-text ctw-num" style="font-size:${scaled(data, data.promotion ? 'promotion' : 'name', twoLinePx(leftText, 900, 50, 26, 12))}px">${leftText}</p></div>
                 <div class="ctw-box ctw-code" data-edit="code">${data.code && data.barcodeUrl
                     ? `<img alt="" class="ctw-barcode" src="${data.barcodeUrl}"/><span class="ctw-code-text">${data.code}</span>`
                     : `<span class="ctw-date ctw-num">NGÀY IN: ${data.printDate ?? ''}</span>`}</div>
@@ -282,20 +206,18 @@ const octagonTag = (data: CanvasTagData): string => {
     return wrap('octagon', data, `
         <div class="ct-tag cto">
             <img alt="" class="cto-frame" src="/frame/stickerlucgiac.png"/>
-            <div class="cto-name" data-edit="name"><span${name.oneLine ? ' class="cto-one"' : ''} style="font-size:${name.px}px">${data.name}</span></div>
-            ${hasOriginal ? `<div class="cto-old" data-edit="old"><span style="font-size:${fitPx(oldText, 330, 66, 16)}px">${oldText}</span></div>` : ''}
-            <div class="cto-new${hasOriginal ? '' : ' cto-new-only'}" data-edit="new"><span style="font-size:${fitPx(finalText, 410, hasOriginal ? 100 : 150, 20)}px">${finalText}</span></div>
+            <div class="cto-name" data-edit="name"><span${name.oneLine ? ' class="cto-one"' : ''} style="font-size:${scaled(data, 'name', name.px)}px">${data.name}</span></div>
+            ${hasOriginal ? `<div class="cto-old" data-edit="old"><span style="font-size:${scaled(data, 'old', fitPx(oldText, 330, 66, 16))}px">${oldText}</span></div>` : ''}
+            <div class="cto-new${hasOriginal ? '' : ' cto-new-only'}" data-edit="new"><span style="font-size:${scaled(data, 'new', fitPx(finalText, 410, hasOriginal ? 100 : 150, 20))}px">${finalText}</span></div>
             <div class="cto-code" data-edit="code">${data.code && data.barcodeUrl
                 ? `<img alt="" class="cto-barcode" src="${data.barcodeUrl}"/>`
                 : `<span class="cto-code-text">${data.code ?? ''}</span>`}</div>
-            <div class="cto-promo" data-edit="promotion"><p style="font-size:${twoLinePx(data.promotion, 460, 56, 22, 10)}px">${data.promotion}</p></div>
+            <div class="cto-promo" data-edit="promotion"><p style="font-size:${scaled(data, 'promotion', twoLinePx(data.promotion, 460, 52, 22, 10))}px">${data.promotion}</p></div>
             <p class="cto-meta">${meta}</p>
         </div>`);
 };
 
 const GENERATORS: Record<CanvasTagStyle, (data: CanvasTagData) => string> = {
-    big: bigTag,
-    coupon: couponTag,
     weekend: weekendTag,
     octagon: octagonTag,
 };
@@ -304,7 +226,7 @@ export const isCanvasTagStyle = (style: string): style is CanvasTagStyle => styl
 
 export const generateCanvasTagHTML = (style: CanvasTagStyle, data: CanvasTagData): string => GENERATORS[style](data);
 
-/** CSS của các kiểu, gộp vào CSS bản in. Không có nền đen hay mảng tô lớn. */
+/** CSS của các kiểu, gộp vào CSS bản in. */
 export const canvasTagCss = (): string => `
     .price-tag.canvas-tag {
         /* Tem tự có viền thiết kế: không chừa lề trong ô tem (bố cục 1 tem/trang có lề 20px phải bỏ) */
@@ -317,57 +239,6 @@ export const canvasTagCss = (): string => `
     .ct-wrapper { flex-shrink: 0; transform-origin: center center; color: #000; }
     .ct-wrapper * { box-sizing: border-box; margin: 0; }
     .ct-tag { width: 800px; height: 540px; background: #fff; display: flex; flex-direction: column; position: relative; }
-    .ct-center { display: flex; align-items: center; justify-content: center; min-width: 0; }
-    .ct-left { justify-content: flex-start; }
-    .ct-stack { display: flex; flex-direction: column; justify-content: center; line-height: 1; gap: 4px; }
-    .ct-stack-center { align-items: center; }
-    .ct-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 900; text-transform: uppercase; line-height: 1.2; text-align: center; }
-    .ct-left .ct-name { text-align: left; }
-    .ct-label { font-size: 22px; font-weight: 900; letter-spacing: 0.08em; line-height: 1.15; }
-    .ct-label-wide { width: 100%; text-align: center; font-size: 36px; }
-    .ct-old { font-weight: 700; line-height: 1.05; text-decoration: line-through; text-decoration-thickness: 0.09em; text-decoration-color: #000; white-space: nowrap; }
-    .ct-pill { border: 5px solid #000; border-radius: 999px; padding: 4px 20px; font-size: 52px; font-weight: 900; line-height: 1; white-space: nowrap; }
-    .ct-pill-sm { border-width: 4px; padding: 2px 14px; font-size: 30px; }
-    .ct-price { display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; }
-    .ct-price-big { font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
-    .ct-price-small { font-weight: 900; line-height: 1; }
-    .ct-promo { flex: 1; min-width: 0; padding: 0 16px; font-weight: 700; text-transform: uppercase; line-height: 1.25; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .ct-foot { display: flex; align-items: center; flex-shrink: 0; }
-    .ct-info { height: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 3px 4px 3px 10px; overflow: hidden; flex-shrink: 0; }
-    .ct-meta-col { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: 96px; min-width: 0; }
-    .ct-qr { width: 70px; height: 70px; object-fit: contain; display: block; flex-shrink: 0; }
-    .ct-meta { font-size: 11px; line-height: 1.15; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-weight: 700; }
-    .ct-time { font-weight: 400; opacity: 0.75; }
-    .ct-badge-label { font-size: 30px; font-weight: 900; letter-spacing: 0.12em; line-height: 1; }
-    .ct-badge-value { font-weight: 900; line-height: 0.95; text-align: center; }
-
-    /* Giá to */
-    .ctg { border: 4px solid #000; }
-    .ctg-top { height: 100px; display: flex; border-bottom: 3px solid #000; flex-shrink: 0; }
-    .ctg-name { flex: 1; padding: 0 22px; }
-    .ctg-old { width: 270px; border-left: 3px solid #000; gap: 6px; }
-    .ctg-price { flex: 1; min-height: 0; overflow: hidden; }
-    .ctg-foot { height: 76px; border-top: 3px solid #000; }
-    .ctg-foot .ct-info { border-left: 3px solid #000; }
-    .ctg-foot .ct-qr { width: 66px; height: 66px; }
-
-    /* Phiếu giảm giá */
-    .ctp { border: 5px dashed #000; border-radius: 26px; flex-direction: row; }
-    .ctp-scissors { position: absolute; top: -20px; left: 46px; font-size: 32px; line-height: 1; background: #fff; padding: 0 6px; }
-    .ctp-stub { width: 210px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-right: 4px dashed #000; position: relative; padding: 0 12px; }
-    .ctp-stub::before, .ctp-stub::after { content: ''; position: absolute; right: -19px; width: 34px; height: 34px; border: 4px solid #000; border-radius: 999px; background: #fff; }
-    .ctp-stub::before { top: -18px; }
-    .ctp-stub::after { bottom: -18px; }
-    .ctp-stub-label { margin-top: 10px; font-size: 20px; }
-    .ctp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 14px 18px 4px 30px; }
-    .ctp-name { height: 108px; flex-shrink: 0; }
-    .ctp-price { flex: 1; min-height: 0; overflow: hidden; gap: 2px; }
-    .ctp-foot { height: 82px; border-top: 3px dashed #000; margin-right: -18px; }
-    /* Chừa góc bo của viền phiếu */
-    .ctp-foot .ct-info { padding-right: 14px; }
-    .ctp-foot .ct-qr { width: 72px; height: 72px; }
-    .ctp-foot .ct-promo { padding-left: 0; text-align: left; }
-
     /* Giá sốc cuối tuần: theo mẫu của cửa hàng, có ô hộp quà nền đen */
     @font-face { font-family: 'UTM Colossalis'; src: url('/fonts/UTM Colossalis.ttf') format('truetype'); font-weight: 400; font-style: normal; }
     .ctw { border: 5px solid #000; height: 100%; }
@@ -409,11 +280,13 @@ export const canvasTagCss = (): string => `
     .cto-new { left: 55px; width: 430px; top: 264px; height: 104px; }
     .cto-new-only { top: 204px; height: 164px; }
     .cto-new span { font-family: 'Oswald', sans-serif; font-weight: 700; line-height: 1; white-space: nowrap; }
-    .cto-code { left: 106px; width: 328px; top: 380px; height: 30px; padding: 4px 10px; }
+    /* Ô chữ nhật trong ảnh khung (đo trên ảnh): trong viền từ 110 tới 432 ngang, 377 tới 407 dọc */
+    .cto-code { left: 110px; width: 322px; top: 377px; height: 30px; padding: 4px 10px; }
     .cto-barcode { display: block; width: 100%; height: 100%; }
     .cto-code-text { font-family: 'Roboto Condensed', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 0.08em; }
-    .cto-promo { left: 140px; width: 260px; top: 418px; height: 60px; align-items: flex-start !important; }
-    .cto-promo p { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; line-height: 1.12; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .cto-promo { left: 130px; width: 280px; top: 412px; height: 66px; }
+    /* Giãn dòng đủ cho dấu chữ hoa (Ấ, Ờ): giãn 1,12 cắt mất dấu phía trên vì ô ẩn phần tràn */
+    .cto-promo p { font-family: 'Oswald', sans-serif; font-weight: 700; text-transform: uppercase; line-height: 1.3; padding-top: 0.04em; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .cto-meta { left: 195px; width: 150px; top: 481px; height: 10px; font-family: 'Roboto Condensed', sans-serif; font-weight: 700; font-size: 7px; line-height: 1; opacity: 0.7; white-space: nowrap; }
 
 `;

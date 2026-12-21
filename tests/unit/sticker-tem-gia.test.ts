@@ -116,46 +116,29 @@ describe('Khung xương mờ của sticker đang soạn', () => {
   });
 });
 
-describe('Kiểu giá to và kiểu phiếu giảm giá', () => {
-  const product = { ...stickerPageToTagProduct(page({ code: 'A1' }), 'sale'), msp: 'A1' };
-  type CanvasStyle = 'big' | 'coupon';
-  const settings = (stickerStyle: CanvasStyle, extra: Partial<typeof DEFAULT_PRINT_SETTINGS> = {}) =>
-    ({ ...DEFAULT_PRINT_SETTINGS, stickerStyle, showBonus: false, ...extra });
-  const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+describe('Các kiểu tem vẽ trên khung cố định', () => {
+  const product = stickerPageToTagProduct(page({ code: 'A1' }), 'sale');
+  for (const style of ['weekend', 'octagon'] as const) {
+    const settings = { ...DEFAULT_PRINT_SETTINGS, stickerStyle: style, showBonus: false };
 
-  for (const style of ['big', 'coupon'] as const) {
-    it(`${style}: in đủ giá gốc gạch ngang, giá mới, tiết kiệm, % giảm, tên, khuyến mãi`, () => {
-      const html = generatePriceTagHTML(product, '', settings(style), 'data:image/png;base64,AAAA');
-      const plain = text(html);
+    it(`${style}: in giá gốc, giá mới, khuyến mãi, mã vạch, người in`, () => {
+      const html = generatePriceTagHTML(product, '21707', settings, '');
       expect(html).toContain(`style-${style}`);
-      expect(plain).toContain('5.490.000đ');
-      expect(plain).toContain('3.490');
-      expect(plain).toContain('.000đ');
-      expect(plain).toContain('36%');
-      // In trắng đen: không có nền đen hay mảng tô
-      expect(html).not.toMatch(/background(-color)?:\s*#000/);
-      expect(plain).toContain('Quạt điều hoà Daikiosan DMI03');
-      expect(plain).toContain('Khuyến mãi áp dụng đến hết ngày 3/5/2026');
-      expect(html).toContain('data:image/png;base64,AAAA');
-    });
-
-    it(`${style}: không có giá gốc thì không in giá gạch và tiết kiệm; không có mã thì không có ô QR`, () => {
-      const noOld = stickerPageToTagProduct(page({ oldPrice: '', newPrice: '590' }), 'sale');
-      const html = generatePriceTagHTML(noOld, '', settings(style), '');
-      expect(html).not.toContain('class="ct-old');
-      expect(text(html)).not.toContain('TIẾT KIỆM');
-      expect(html).not.toMatch(/<img[^>]*QR/);
-      expect(text(html)).toContain('590');
+      expect(html).toContain('5.490.000');
+      expect(html).toContain('3.490.000');
+      expect(html).toContain('Khuyến mãi áp dụng đến hết ngày 3/5/2026');
+      expect(html).toContain('barcode" src="data:image/svg+xml');
+      expect(html).toContain('21707');
     });
 
     it(`${style}: tắt khuyến mãi và giá gốc trong cài đặt thì không in`, () => {
-      const html = generatePriceTagHTML(product, '', settings(style, { showPromotion: false, showOriginalPrice: false }), '');
-      expect(text(html)).not.toContain('Khuyến mãi áp dụng');
-      expect(text(html)).not.toContain('5.490.000đ');
+      const html = generatePriceTagHTML(product, '', { ...settings, showPromotion: false, showOriginalPrice: false }, '');
+      expect(html).not.toContain('Khuyến mãi áp dụng');
+      expect(html).not.toContain('5.490.000');
     });
 
     it(`${style}: máy in bill thì tem cao đúng bằng khung đã thu nhỏ`, () => {
-      const html = generatePriceTagHTML(product, '', settings(style, { tagsPerPage: 80 }), '');
+      const html = generatePriceTagHTML(product, '', { ...settings, tagsPerPage: 80 }, '');
       expect(html).toMatch(/class="price-tag canvas-tag style-[a-z]+" style="height:\d+px;min-height:0"/);
     });
   }
@@ -167,9 +150,9 @@ describe('Kiểu giá to và kiểu phiếu giảm giá', () => {
   });
 
   it('kiểu đã lưu không còn hỗ trợ thì về kiểu có sẵn; các kiểu mới được giữ', () => {
-    for (const style of ['big', 'coupon'] as const) expect(restorePrintSettings({ stickerStyle: style }).stickerStyle).toBe(style);
+    for (const style of ['modern', 'weekend', 'octagon'] as const) expect(restorePrintSettings({ stickerStyle: style }).stickerStyle).toBe(style);
     // Các mẫu thử đã bỏ về kiểu có sẵn
-    for (const removed of ['bold', 'compare', 'outline', 'burst', 'tiered', 'drop', 'ribbon', 'receipt']) {
+    for (const removed of ['big', 'coupon', 'bold', 'compare', 'outline', 'burst', 'tiered', 'drop', 'ribbon', 'receipt']) {
       expect(restorePrintSettings({ stickerStyle: removed as never }).stickerStyle).toBe('default');
     }
     expect(restorePrintSettings({ stickerStyle: 'la' as never }).stickerStyle).toBe('default');

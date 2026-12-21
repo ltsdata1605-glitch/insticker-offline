@@ -7,8 +7,14 @@ import { chooseMode, chooseStickersPerPage, chooseSubTab, closePreview, evalInPr
  * Giá Sốc) và bấm in thì chọn kiểu tem và bố cục trang.
  */
 const layoutDialog = (win: Page) => win.getByRole('dialog', { name: 'Chọn Kiểu & Bố Cục In' });
-const pressPrint = (win: Page) => win.getByRole('button', { name: /Bấm để in|In đã chọn/ }).first().click();
 const tagPreview = (win: Page) => win.getByTestId('tag-preview');
+const printButton = (win: Page) => win.getByRole('button', { name: /Bấm để in|In đã chọn/ }).first();
+/** Bấm in. Tab Sticker bắt buộc có Người in, nên điền trước nếu còn trống. */
+const pressPrint = async (win: Page) => {
+  const employee = tagPreview(win).getByLabel('Người in');
+  if (await employee.count() && !(await employee.inputValue())) await employee.fill('21707');
+  await printButton(win).click();
+};
 // Tem xem trước nằm trong shadow DOM; bộ chọn CSS của Playwright đi xuyên qua được
 const previewTags = (win: Page) => tagPreview(win).getByTestId('tag-render').locator('.price-tag');
 
@@ -284,6 +290,7 @@ test('Tab Sticker: ô tick dưới mỗi ảnh và Chọn hết; tìm rồi tick
   await expect(printChosen).toHaveText(/\(1\)/);
 
   // In đã chọn: chỉ sticker có tick
+  await tagPreview(win).getByLabel('Người in').fill('21707');
   await printChosen.click();
   await layoutDialog(win).getByRole('button', { name: /^4 Sticker/ }).click();
   expect(await evalInPrintDoc<number>(s, `document.querySelectorAll('.price-tag').length`)).toBe(1);
@@ -421,7 +428,17 @@ test('Tab Sticker: xem trước đúng phông và cỡ chữ bản in; người 
   const employee = tagPreview(win).getByLabel('Người in');
   await expect(employee).toHaveValue('');
   await expect(render().locator('.print-time')).toHaveText(/^\d{2}:\d{2} \d{2}[-/]\d{2}$/);
+  // Chưa nhập Người in thì không in được: báo lỗi, con trỏ về ô Người in; toàn dấu cách cũng tính là chưa nhập
+  for (const blank of ['', '   ']) {
+    await employee.fill(blank);
+    await printButton(win).click();
+    await expect(win.getByText('Nhập Người in (mã hoặc tên) trước khi in.').first()).toBeVisible();
+    await expect(layoutDialog(win)).toHaveCount(0);
+    await expect(employee).toBeFocused();
+    await expect(employee).toHaveAttribute('aria-invalid', 'true');
+  }
   await employee.fill('21707');
+  await expect(employee).toHaveAttribute('aria-invalid', 'false');
   await expect(render().locator('.price-tag')).toContainText('21707');
   await pressPrint(win);
   await layoutDialog(win).getByRole('button', { name: /^1 Sticker \/ Trang/ }).click();
@@ -487,41 +504,18 @@ test('Mỗi lần in tự lưu danh sách vào Lịch sử, tên theo sản ph�
   await s.close();
 });
 
-test('Tab Sticker: các kiểu làm nổi giá (không nền đen), chọn ở khung xem trước hoặc hộp in, tem vừa khung ở mọi bố cục, nhớ sau khi mở lại', async () => {
+test('Tab Sticker: thứ tự các kiểu, bấm thẳng vào tem để sửa, chọn ở khung xem trước hoặc hộp in, tem vừa khung ở mọi bố cục, nhớ sau khi mở lại', async () => {
   const dirs = newDirs();
   let s = await openApp(dirs);
   let { win } = s;
   await chooseMode(win, 'Sticker');
   const render = () => tagPreview(win).getByTestId('tag-render');
   const styles = await tagPreview(win).getByRole('group', { name: 'Kiểu sticker' }).getByRole('button').allInnerTexts();
-  expect(styles).toEqual(['Kiểu có sẵn', 'Kiểu hiện đại', 'Kiểu giá to', 'Kiểu phiếu giảm giá', 'Giá sốc cuối tuần', 'Kiểu giảm sốc']);
+  expect(styles).toEqual(['Kiểu hiện đại', 'Giá sốc cuối tuần', 'Kiểu giảm sốc', 'Kiểu có sẵn']);
   // Các kiểu nằm gọn trên một hàng
   const tops = await tagPreview(win).getByRole('group', { name: 'Kiểu sticker' }).getByRole('button')
     .evaluateAll((buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1);
-
-  // Sáu kiểu mới đều không có mảng nền đen (in trắng đen tốn mực)
-  for (const name of ['Kiểu giá to', 'Kiểu phiếu giảm giá']) {
-    await tagPreview(win).getByRole('button', { name }).click();
-    await expect(render().locator('.price-tag.canvas-tag')).toHaveCount(1);
-    const darkFill = await render().evaluate((host) => Array.from(host.shadowRoot!.querySelectorAll('.ct-wrapper *'))
-      .filter((el) => getComputedStyle(el).backgroundColor === 'rgb(0, 0, 0)').length);
-    expect(darkFill, name).toBe(0);
-  }
-
-  // Kiểu phiếu giảm giá: cuống phiếu ghi % giảm và giá gốc gạch ngang, thân phiếu ghi giá ưu đãi
-  await tagPreview(win).getByRole('button', { name: 'Kiểu phiếu giảm giá' }).click();
-  const bold = render().locator('.price-tag.style-coupon');
-  await expect(bold).toHaveCount(1);
-  await expect(bold.locator('.ct-old')).toHaveText('5.490.000đ');
-  await expect(bold.locator('.ct-badge-value')).toHaveText('36%');
-  await expect(bold.locator('.ct-price-big')).toHaveText('3.490');
-
-  // Khung xương mờ cũng dùng được với kiểu mới
-  await win.getByLabel('Giá cũ').fill('');
-  await expect(bold.locator('.ct-old.tag-ghost')).toHaveCount(1);
-  await expect(bold.locator('.ct-price-big.tag-ghost')).toHaveCount(0);
-  await win.getByLabel('Giá cũ').fill('5.490.000');
 
   // Giá sốc cuối tuần: bấm thẳng vào tiêu đề, giá mới, khuyến mãi trên tem để sửa; Enter lưu, Esc bỏ
   await tagPreview(win).getByRole('button', { name: 'Giá sốc cuối tuần' }).click();
@@ -559,6 +553,18 @@ test('Tab Sticker: các kiểu làm nổi giá (không nền đen), chọn ở k
   await inline.press('Enter');
   await expect(win.getByLabel('Tên sản phẩm')).toHaveValue('Quạt đứng');
   await expect(octagon.locator('.cto-name')).toHaveText('Quạt đứng');
+  // Bấm vào ô trên tem có nút thu nhỏ, phóng to chữ như tab Giá Sốc; bấm nút không đóng ô sửa
+  const promoPx = () => octagon.locator('.cto-promo p').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const promoBefore = await promoPx();
+  await octagon.locator('.cto-promo').click();
+  await win.getByRole('button', { name: 'Phóng to chữ' }).click();
+  await win.getByRole('button', { name: 'Phóng to chữ' }).click();
+  await expect(win.getByTestId('tag-font-size-value')).toHaveText('120%');
+  await expect(inline).toBeVisible();
+  await expect.poll(promoPx).toBeGreaterThan(promoBefore * 1.15);
+  await win.getByTestId('tag-font-size').getByRole('button', { name: 'Mặc định' }).click();
+  await expect.poll(promoPx).toBe(promoBefore);
+  await inline.press('Escape');
   // Gõ giá kèm đơn vị: tem in đúng đơn vị, số tự thêm dấu chấm
   await win.getByLabel('Giá mới (nghìn đồng)').fill('990000đ');
   await win.getByLabel('Giá mới (nghìn đồng)').blur();
@@ -573,35 +579,70 @@ test('Tab Sticker: các kiểu làm nổi giá (không nền đen), chọn ở k
   await win.getByLabel('Giá cũ').fill('5.490.000');
   await win.getByLabel('Giá mới (nghìn đồng)').fill('3.490');
 
-  // Chọn kiểu Giá to ngay trong hộp in; mọi bố cục tem đều nằm gọn trong trang
+  // Mọi kiểu đều bấm thẳng vào tem để sửa tên, có nút cỡ chữ; khuyến mãi có dấu không bị cắt mất phía trên
+  await win.getByLabel('Khuyến mãi').fill('Duy nhất chỉ có 2 suất');
+  for (const name of ['Kiểu có sẵn', 'Kiểu hiện đại']) {
+    await tagPreview(win).getByRole('button', { name }).click();
+    await expect(render().locator('.price-tag')).toHaveCount(1);
+    await render().locator('.price-tag [data-edit="name"]').click();
+    await inline.fill(`Quạt ${name}`);
+    await inline.press('Enter');
+    await expect(win.getByLabel('Tên sản phẩm'), name).toHaveValue(`Quạt ${name}`);
+    const promo = render().locator('.price-tag [data-edit="promotion"]');
+    const promoSize = () => promo.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().height;
+    });
+    const before = await promoSize();
+    await promo.click();
+    await win.getByRole('button', { name: 'Phóng to chữ' }).click();
+    await expect(win.getByTestId('tag-font-size-value'), name).toHaveText('110%');
+    await expect.poll(promoSize, name).toBeGreaterThan(before);
+    await win.getByTestId('tag-font-size').getByRole('button', { name: 'Mặc định' }).click();
+    await inline.press('Escape');
+  }
+  await tagPreview(win).getByRole('button', { name: 'Kiểu có sẵn' }).click();
+  const promoFits = await render().evaluate((host) => {
+    const el = host.shadowRoot!.querySelector<HTMLElement>('.promotion-info')!;
+    const box = el.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    // Chữ (kể cả dấu) nằm trong ô, không bị ô cắt
+    return { inside: text.top >= box.top - 0.5, overflowY: el.scrollHeight <= el.clientHeight + 2 };
+  });
+  expect(promoFits).toEqual({ inside: true, overflowY: true });
+
+  // Chọn kiểu Giá sốc cuối tuần ngay trong hộp in; mọi bố cục tem đều nằm gọn trong trang
   for (const [layout, label] of [[16, /^16 Sticker \/ Trang/], [80, /Máy in bill/]] as const) {
     await pressPrint(win);
-    await layoutDialog(win).getByRole('button', { name: 'Kiểu giá to' }).click();
+    await layoutDialog(win).getByRole('button', { name: 'Giá sốc cuối tuần' }).click();
     await layoutDialog(win).getByRole('button', { name: label }).click();
     await printSummary(win);
     const fit = await evalInPrintDoc<{ count: number; inside: boolean; old: string; price: string }>(s, `(() => {
-      const tag = document.querySelector('.price-tag.style-big');
+      const tag = document.querySelector('.price-tag.style-weekend');
       const box = tag.getBoundingClientRect();
-      const inner = tag.querySelector('.ctg').getBoundingClientRect();
+      const inner = tag.querySelector('.ctw').getBoundingClientRect();
       return {
-        count: document.querySelectorAll('.price-tag.style-big').length,
+        count: document.querySelectorAll('.price-tag.style-weekend').length,
         inside: inner.left >= box.left - 0.5 && inner.right <= box.right + 0.5 && inner.top >= box.top - 0.5 && inner.bottom <= box.bottom + 0.5,
-        old: tag.querySelector('.ct-old').textContent.trim(),
-        price: tag.querySelector('.ct-price-big').textContent.trim(),
+        old: tag.querySelector('.ctw-old').textContent.trim(),
+        price: tag.querySelector('.ctw-new').textContent.trim(),
       };
     })()`);
-    expect(fit, `bố cục ${layout}`).toEqual({ count: 1, inside: true, old: '5.490.000đ', price: '3.490' });
+    expect(fit, `bố cục ${layout}`).toEqual({ count: 1, inside: true, old: '5.490.000', price: '3.490.000' });
     await closePreview(win);
   }
-  await expect(tagPreview(win).getByRole('button', { name: 'Kiểu giá to' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(tagPreview(win).getByRole('button', { name: 'Giá sốc cuối tuần' })).toHaveAttribute('aria-pressed', 'true');
 
   await win.waitForTimeout(800);
   await s.close();
   s = await openApp(dirs);
   ({ win } = s);
   await chooseMode(win, 'Sticker');
-  await expect(tagPreview(win).getByRole('button', { name: 'Kiểu giá to' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(render().locator('.price-tag.style-big')).toHaveCount(1);
+  await expect(tagPreview(win).getByRole('button', { name: 'Giá sốc cuối tuần' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(render().locator('.price-tag.style-weekend')).toHaveCount(1);
   await s.close();
 });
 
@@ -636,7 +677,7 @@ test('Máy in bill 80mm: cả bốn kiểu tem nằm gọn giữa khổ giấy, 
   const s = await openApp();
   const { win } = s;
   await chooseMode(win, 'Sticker');
-  for (const style of ['Kiểu có sẵn', 'Kiểu hiện đại', 'Kiểu giá to', 'Kiểu phiếu giảm giá']) {
+  for (const style of ['Kiểu có sẵn', 'Kiểu hiện đại', 'Giá sốc cuối tuần', 'Kiểu giảm sốc']) {
     await tagPreview(win).getByRole('button', { name: style }).click();
     // Khung xem trước: nội dung tem nằm trong tem
     const previewFit = await tagPreview(win).getByTestId('tag-render').evaluate((host) => {
@@ -697,7 +738,7 @@ test('Tab Sticker: khung xem trước to, mã QR trên tem đủ to và sắc n�
   });
   // Cửa sổ 1440 x 860 có dải ảnh: tem rộng chừng 640px (trước 2026-11-26 khung tối đa 560px, tem chừng 350px), QR kiểu hiện
   // đại chừng 58px (trước chừng 25px, không quét được trên màn hình). Ngưỡng chừa chỗ cho phông chữ khác nhau giữa các máy.
-  const minQr: Record<string, number> = { 'Kiểu có sẵn': 70, 'Kiểu hiện đại': 48, 'Kiểu giá to': 42, 'Kiểu phiếu giảm giá': 46 };
+  const minQr: Record<string, number> = { 'Kiểu có sẵn': 70, 'Kiểu hiện đại': 48 };
   for (const [style, qr] of Object.entries(minQr)) {
     await tagPreview(win).getByRole('button', { name: style }).click();
     await expect.poll(measure).toMatchObject({ inside: true, svg: true });

@@ -59,21 +59,21 @@ export interface PrintSettings {
   /** Kiểu Giá sốc cuối tuần: tiêu đề và dòng phụ in ở đầu tem. Không có thì dùng mặc định. */
   stickerTitle?: string;
   stickerSubtitle?: string;
+  /** Tab Sticker: hệ số cỡ chữ từng ô theo kiểu tem, VD { octagon: { promotion: 1.2 } }. */
+  stickerFontScale?: Partial<Record<string, Record<string, number>>>;
 }
 
 export type StickerStyle = 'default' | 'modern' | CanvasTagStyle;
 
 /**
- * Các kiểu tem, theo thứ tự hiện ở ô chọn kiểu. Giá to và Phiếu giảm giá chỉ dùng chữ và đường viền trên nền trắng để in
- * trắng đen không tốn mực. Kiểu đã lưu không còn trong danh sách (các mẫu thử ở bản trước) thì về kiểu có sẵn.
+ * Các kiểu tem, theo thứ tự hiện ở ô chọn kiểu. Kiểu đã lưu không còn trong danh sách (Giá to, Phiếu giảm giá bỏ từ 1.11.0)
+ * thì tab Event về kiểu có sẵn, tab Sticker về kiểu hiện đại.
  */
 export const STICKER_STYLES: readonly { id: StickerStyle; label: string }[] = [
-  { id: 'default', label: 'Kiểu có sẵn' },
   { id: 'modern', label: 'Kiểu hiện đại' },
-  { id: 'big', label: 'Kiểu giá to' },
-  { id: 'coupon', label: 'Kiểu phiếu giảm giá' },
   { id: 'weekend', label: 'Giá sốc cuối tuần' },
   { id: 'octagon', label: 'Kiểu giảm sốc' },
+  { id: 'default', label: 'Kiểu có sẵn' },
 ];
 
 export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
@@ -237,7 +237,7 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
                                 else titleClass = 'text-2xl';
                                 
                                 return `
-                                <h1 class="${titleClass} font-bold leading-tight uppercase line-clamp-2 flex-grow text-right max-w-product">
+                                <h1 class="${titleClass} font-bold leading-tight uppercase line-clamp-2 flex-grow text-right max-w-product"${editAttrs(settings, 'name')}>
                                     ${product.sanPham}
                                 </h1>
                                 `;
@@ -248,7 +248,7 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
                         <section class="flex items-center justify-center gap-6 mb-0">
                             <!-- Original Price -->
                             ${settings.showOriginalPrice && originalPrice > finalPrice ? `
-                            <div class="text-5xl font-bold text-slate-600 line-through decoration-slate-600 decoration-4">
+                            <div class="text-5xl font-bold text-slate-600 line-through decoration-slate-600 decoration-4"${editAttrs(settings, 'old')}>
                                 ${originalPriceFormatted}
                             </div>
                             ` : ''}
@@ -266,7 +266,7 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
                         </section>
                         
                         <!-- Main Promotional Price -->
-                        <section class="modern-price flex items-baseline justify-center">
+                        <section class="modern-price flex items-baseline justify-center"${editAttrs(settings, 'new')}>
                             <span class="modern-big-price font-black leading-none tracking-tighter modern-primary-font" style="--em:${priceTextEm(bigPart)}">${bigPart}</span>
                             <span class="text-6xl font-black ml-1 modern-primary-font">${smallPart}</span>
                         </section>
@@ -276,7 +276,7 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
                     <!-- Chân tem gọn (khuyến mãi và QR) để giá bán to hơn -->
                     <footer class="w-full border-t-2 border-black flex h-modern-footer bg-white shrink-0 box-border">
                         <!-- Promotion Footer Text -->
-                        <div class="flex-grow flex flex-col items-center justify-center px-6 h-full overflow-hidden gap-0 relative">
+                        <div class="flex-grow flex flex-col items-center justify-center px-6 h-full overflow-hidden gap-0 relative"${editAttrs(settings, 'promotion')}>
                             ${(() => {
                                 const rawPromo = settings.showPromotion ? (product.khuyenMai || '').trim() : '';
                                 // If no promotion text (or showPromotion is false), use default text
@@ -321,7 +321,7 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
                                 ${employeeInfoString ? `<p class="m-0">${employeeInfoString}</p>` : ''}
                                 <p class="m-0 opacity-70">${timestamp}</p>
                             </div>
-                            ${settings.showQrCode && qrCodeUrl ? `<img alt="QR" class="modern-qr block shrink-0" src="${qrCodeUrl}"/>` : ''}
+                            ${settings.showQrCode && qrCodeUrl ? `<img alt="QR" class="modern-qr block shrink-0"${editAttrs(settings, 'code')} src="${qrCodeUrl}"/>` : ''}
                         </div>
                     </footer>
                 </div>
@@ -329,6 +329,17 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
         </div>
     </div>
     `;
+}
+
+/**
+ * Ô bấm sửa được trên tem (tab Sticker) và cỡ chữ người dùng chọn cho ô đó. Kiểu có sẵn và kiểu hiện đại cỡ chữ đặt theo
+ * lớp CSS, nên phóng to, thu nhỏ cả ô bằng zoom. `style` là khai báo sẵn có của thẻ (nếu có) để gộp chung một thuộc tính.
+ */
+function editAttrs(settings: PrintSettings, key: string, style = ''): string {
+  const scale = settings.stickerFontScale?.[settings.stickerStyle]?.[key];
+  const zoom = scale && Number.isFinite(scale) && Math.abs(scale - 1) > 0.001 ? `zoom:${scale};` : '';
+  const css = `${style}${style && zoom && !style.trim().endsWith(';') ? ';' : ''}${zoom}`;
+  return ` data-edit="${key}"${css ? ` style="${css}"` : ''}`;
 }
 
 const abbreviateName = (fullName: string): string => {
@@ -359,8 +370,8 @@ const shortenAndFormatPrice = (priceString: string): string => {
   return new Intl.NumberFormat('vi-VN').format(Math.round(shortenedValue));
 };
 
-/** Các kiểu vẽ trên khung 800 x 540: tính sẵn số liệu rồi thu phóng cho vừa tem. */
-const generateCanvasStyleTagHTML = (style: CanvasTagStyle, product: Product, employeeName: string, settings: PrintSettings, qrCodeUrl: string): string => {
+/** Các kiểu vẽ trên khung cố định: tính sẵn số liệu rồi thu phóng cho vừa tem. */
+const generateCanvasStyleTagHTML = (style: CanvasTagStyle, product: Product, employeeName: string, settings: PrintSettings): string => {
   const { width, height } = calculateTagDimensions(settings);
   const isBill = settings.tagsPerPage === 80;
   const canvas = canvasSizeOf(style, isBill ? undefined : { widthMm: width, heightMm: height });
@@ -382,17 +393,16 @@ const generateCanvasStyleTagHTML = (style: CanvasTagStyle, product: Product, emp
     // Giá gõ kèm đơn vị ở tab Sticker (đã escape cùng sản phẩm)
     originalLabel: product.giaGocText ?? '',
     finalLabel: product.giaGiamText ?? '',
-    discountPercent: calculateDiscountPercent(originalPrice, finalPrice),
+    fontScale: settings.stickerFontScale?.[style],
     employeeInfo: [name, bonus].filter(Boolean).join(' - '),
     timestamp,
-    qrCodeUrl: settings.showQrCode ? qrCodeUrl : '',
     scale,
     isBill,
     canvas,
     title: escapeHtml((settings.stickerTitle?.trim() || DEFAULT_WEEKEND_TITLE).toUpperCase()),
     subtitle: escapeHtml((settings.stickerSubtitle ?? DEFAULT_WEEKEND_SUBTITLE).trim().toUpperCase()),
     code: product.msp.trim(),
-    barcodeUrl: style === 'weekend' || style === 'octagon' ? code128SvgDataUrl(rawCode) : '',
+    barcodeUrl: code128SvgDataUrl(rawCode),
     printDate: now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }),
   });
 };
@@ -412,7 +422,7 @@ export const generatePriceTagHTML = (product: Product, employeeName: string, set
       return generateModernPriceTagHTML(product, employeeName, settings, qrCodeUrl);
   }
   if (isCanvasTagStyle(settings.stickerStyle)) {
-      return generateCanvasStyleTagHTML(settings.stickerStyle, product, employeeName, settings, qrCodeUrl);
+      return generateCanvasStyleTagHTML(settings.stickerStyle, product, employeeName, settings);
   }
 
   const cleanedProductName = product.sanPham.trim().replace(/\(IMEI\)/gi, '').trim();
@@ -420,7 +430,7 @@ export const generatePriceTagHTML = (product: Product, employeeName: string, set
 
   // Sticker từ tab Sticker có thể không có mã: không có ảnh QR thì bỏ hẳn thẻ ảnh để không in ô ảnh hỏng
   const qrCodeHTML = settings.showQrCode && qrCodeUrl
-    ? `<img src="${qrCodeUrl}" alt="QR Code for ${product.msp}" class="qr-code" />`
+    ? `<img src="${qrCodeUrl}" alt="QR Code for ${product.msp}" class="qr-code"${editAttrs(settings, 'code')} />`
     : '';
 
   const employeeText = settings.showEmployeeName && employeeName.trim() ? employeeName : '';
@@ -484,14 +494,14 @@ export const generatePriceTagHTML = (product: Product, employeeName: string, set
   const promotionText = product.khuyenMai.trim();
   const promotionClass = getPromotionClass(promotionText);
   const promotionHTML = settings.showPromotion && promotionText
-    ? `<div class="promotion-info ${promotionClass}"> • ${promotionText}</div>`
+    ? `<div class="promotion-info ${promotionClass}"${editAttrs(settings, 'promotion')}> • ${promotionText}</div>`
     : '';
 
   const finalPriceClass = getPriceClass(finalPriceText, settings.shortenPrice);
   const originalPriceClass = getPriceClass(originalPriceText, settings.shortenPrice);
 
   const originalPriceHTML = settings.showOriginalPrice && parseCurrency(product.giaGoc) > parseCurrency(product.giaGiam)
-    ? `<div class="original-price ${originalPriceClass}">${originalPriceText}</div>`
+    ? `<div class="original-price ${originalPriceClass}"${editAttrs(settings, 'old')}>${originalPriceText}</div>`
     : '';
 
   const tagClasses = ['price-tag'];
@@ -516,11 +526,11 @@ export const generatePriceTagHTML = (product: Product, employeeName: string, set
               </div>
               <div class="main-content">
                 <div class="section product-name-section">
-                    <div class="product-name ${productNameClass}">${productName}</div>
+                    <div class="product-name ${productNameClass}"${editAttrs(settings, 'name')}>${productName}</div>
                 </div>
                 <div class="section price-section">
                     ${originalPriceHTML}
-                    <div class="final-price ${finalPriceClass}" style="--em:${priceTextEm(finalPriceText)}">${finalPriceText}</div>
+                    <div class="final-price ${finalPriceClass}"${editAttrs(settings, 'new', `--em:${priceTextEm(finalPriceText)}`)}>${finalPriceText}</div>
                 </div>
                 <div class="section promotion-section">
                     ${promotionHTML}
@@ -1014,7 +1024,7 @@ const getPrintStyles = (settings: PrintSettings): string => {
       .product-name {
         font-family: ${secondaryFontFamily};
         font-weight: normal; /* No Bold */
-        line-height: 1.15;
+        line-height: 1.3;
         text-align: center;
         white-space: nowrap; /* Single line enforced by default */
         overflow: hidden;
@@ -1037,7 +1047,10 @@ const getPrintStyles = (settings: PrintSettings): string => {
         overflow: hidden;
         text-overflow: ellipsis; /* ... if too long */
         width: 98%;
-        line-height: 1.1;
+        /* Ô ẩn phần tràn (để cắt bằng dấu ...) nên dấu chữ hoa (NHẤT, SUẤT) cao quá dòng bị cắt mất: chừa chỗ phía trên, nhất
+           là phông tự tải lên có dấu cao */
+        line-height: 1.25;
+        padding: 0.18em 0 0.06em;
         display: block; /* Ensure block for overflow to work */
         color: black;
       }

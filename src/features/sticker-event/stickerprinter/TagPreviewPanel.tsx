@@ -47,10 +47,15 @@ interface TagPreviewPanelProps {
     employeeName: string;
     /** Người in của tab Sticker, in ở góc tem. */
     onEmployeeNameChange: (name: string) => void;
+    employeeInputRef?: React.Ref<HTMLInputElement>;
+    /** Vừa bấm in mà chưa nhập Người in: ô chuyển sang báo lỗi. */
+    employeeMissing?: boolean;
     onStickerStyleChange: (style: PrintSettings['stickerStyle']) => void;
     /** Kiểu Giá sốc cuối tuần: tiêu đề và dòng phụ ở đầu tem. */
     onTitleChange?: (title: string) => void;
     onSubtitleChange?: (subtitle: string) => void;
+    /** Thu nhỏ, phóng to chữ từng ô của kiểu tem đang chọn (bấm vào ô trên tem). */
+    onFontScaleChange?: (field: string, scale: number) => void;
     /** Khung xương mờ khi sticker đang soạn còn ô trống: xem TagRender. */
     ghostAlternative?: Product[];
     /** Không có khi đang xem các dòng của file giá: các dòng này sửa ở file, không sửa từng tem. */
@@ -81,9 +86,10 @@ const layoutCaption = (tagsPerPage: PrintSettings['tagsPerPage']) =>
 
 /** Khung xem trước của tab Sticker: tem giá theo kiểu đang chọn, không dùng nền Giá Sốc, kèm các ô sửa nội dung. */
 export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
-    products, settings, employeeName, onEmployeeNameChange, onStickerStyleChange, onTitleChange, onSubtitleChange, ghostAlternative, editor, listSearch, footer,
+    products, settings, employeeName, onEmployeeNameChange, employeeInputRef, employeeMissing = false, onStickerStyleChange, onTitleChange, onSubtitleChange, onFontScaleChange, ghostAlternative, editor, listSearch, footer,
 }) => {
     const id = useId();
+    const employeeEmpty = !employeeName.trim();
     // Tem tab Sticker không in thưởng
     const tagSettings = useMemo(() => ({ ...settings, showBonus: false }), [settings]);
     const nameRef = useRef<HTMLInputElement>(null);
@@ -99,8 +105,16 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
         };
         if (onTitleChange) fields.title = { label: 'tiêu đề', value: settings.stickerTitle ?? DEFAULT_WEEKEND_TITLE, onCommit: onTitleChange };
         if (onSubtitleChange) fields.subtitle = { label: 'dòng phụ', value: settings.stickerSubtitle ?? DEFAULT_WEEKEND_SUBTITLE, onCommit: onSubtitleChange };
+        // Chữ các ô (trừ mã vạch) có nút thu nhỏ, phóng to như tab Giá Sốc
+        if (onFontScaleChange) {
+            const scales = settings.stickerFontScale?.[settings.stickerStyle] ?? {};
+            for (const key of Object.keys(fields)) {
+                if (key === 'code') continue;
+                fields[key] = { ...fields[key], fontScale: scales[key] ?? 1, onFontScale: (scale) => onFontScaleChange(key, scale) };
+            }
+        }
         return fields;
-    }, [editor, onTitleChange, onSubtitleChange, settings.stickerTitle, settings.stickerSubtitle]);
+    }, [editor, onTitleChange, onSubtitleChange, onFontScaleChange, settings.stickerTitle, settings.stickerSubtitle, settings.stickerFontScale, settings.stickerStyle]);
     // Thêm xong thì các ô đã trống: đưa con trỏ về ô tên để gõ ngay sticker tiếp theo
     const add = () => {
         if (editor?.onAdd()) nameRef.current?.focus();
@@ -109,7 +123,7 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
         // Màn rộng: thẻ cao bằng cột, tem tự thu nhỏ cho vừa phần còn lại nên không phải cuộn. @container: các ô sửa xếp theo
         // bề rộng của thẻ chứ không theo cửa sổ.
         <SectionCard className="@container w-full p-3 lg:p-4 flex flex-col gap-2.5 no-print lg:flex-1 lg:min-h-0" data-testid="tag-preview">
-            {/* Tám kiểu cần cả bề ngang, nên ô Người in nằm trên cùng hàng với nhãn Kiểu sticker */}
+            {/* Dãy kiểu cần cả bề ngang, nên ô Người in nằm trên cùng hàng với nhãn Kiểu sticker */}
             <div className="shrink-0 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-3">
                     <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap">Kiểu sticker</span>
@@ -144,16 +158,28 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
                             )}
                         </div>
                     )}
-                    <label className="flex items-center gap-2" htmlFor={`${id}-employee`}>
-                        <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap">Người in</span>
+                    {/* Bắt buộc nhập trước khi in: ô trống thì nền vàng cho dễ thấy, bấm in mà chưa nhập thì đỏ */}
+                    <label
+                        data-testid="tag-employee"
+                        className={`flex items-center gap-2 rounded-control border-2 py-1 pl-2.5 pr-1 transition-colors ${
+                            !employeeEmpty ? 'border-sky-200 bg-sky-50' : employeeMissing ? 'border-rose-500 bg-rose-50' : 'border-amber-400 bg-amber-50'
+                        }`}
+                        htmlFor={`${id}-employee`}
+                    >
+                        <span className={`text-xs font-bold uppercase tracking-wider whitespace-nowrap ${
+                            !employeeEmpty ? 'text-sky-800' : employeeMissing ? 'text-rose-700' : 'text-amber-900'
+                        }`}>Người in</span>
                         <Input
+                            ref={employeeInputRef}
                             id={`${id}-employee`}
+                            aria-required
+                            aria-invalid={employeeEmpty && employeeMissing}
                             value={employeeName}
                             maxLength={40}
                             onChange={(e) => onEmployeeNameChange(e.target.value)}
-                            placeholder="Mã hoặc tên"
-                            title="In ở góc tem, cạnh giờ in. Để trống thì không in tên."
-                            className="!h-8 w-36 text-xs"
+                            placeholder="Nhập mã hoặc tên"
+                            title="In ở góc tem, cạnh giờ in. Phải nhập trước khi in."
+                            className="!h-8 w-36 text-xs font-bold placeholder:font-normal"
                         />
                     </label>
                 </div>
@@ -200,7 +226,7 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
             <div className="shrink-0 flex items-center gap-3">
                 <p className="flex-1 text-[11px] leading-snug text-slate-500">
                     {ghostAlternative ? 'Phần mờ là chỗ chưa nhập, chỉ để thấy bố cục, không được in. ' : ''}
-                    {editor && settings.stickerStyle === 'weekend' ? 'Bấm thẳng vào chữ trên tem để sửa. ' : ''}
+                    {editor ? 'Bấm thẳng vào chữ trên tem để sửa nội dung và cỡ chữ. ' : ''}
                     Xem trước theo bố cục lần in trước ({layoutCaption(settings.tagsPerPage)}). Bấm in để chọn bố cục.
                 </p>
                 {editor && (

@@ -603,6 +603,7 @@ test('Số bản in cho từng sticker: đọc từ file mẫu, sửa trên ản
   await thumbnails.nth(1).click();
   await expect(editorQty.locator('input')).toHaveValue('2');
 
+  await win.getByLabel('Người in').fill('21707');
   await printButton.click();
   await win.getByRole('dialog', { name: 'Chọn Kiểu & Bố Cục In' }).getByRole('button', { name: /^24 Sticker \/ Trang/ }).click();
   await printSummary(win);
