@@ -167,9 +167,9 @@ describe('Đường cắt trên trang tem', () => {
     const cut = lines(cutLinesHtml(2, { ...DEFAULT_PRINT_SETTINGS, tagsPerPage: 8 }));
     expect(cut.filter((l) => l.dir === 'v')).toHaveLength(3);
     expect(cut.filter((l) => l.dir === 'h')).toHaveLength(2);
-    // Đường giữa nằm giữa khe 4 mm: lề 10 mm + một tem + 2 mm
+    // Đường giữa nằm đúng giữa trang, đường ngoài cùng cách mép giấy 8 mm
     const middle = num(cut[1].style, 'left');
-    expect(middle).toBeCloseTo(10 + (190 - 4) / 2 + 2, 1);
+    expect(middle).toBeCloseTo(105, 1);
     expect(num(cut[0].style, 'left')).toBe(8);
   });
 

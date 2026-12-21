@@ -120,11 +120,17 @@ const getLayoutConfig = (tagsPerPage: PrintSettings['tagsPerPage']) => {
     }
 }
 
+/**
+ * Lề trang và khe giữa các tem (mm). Khe chỉ 1 mm, đường cắt nằm giữa khe nên tem bung sát đường cắt; lề 8,5 mm để đường cắt
+ * ngoài cùng cách mép giấy 8 mm (máy in không in được sát mép giấy).
+ */
+const pageSpacing = (tagsPerPage: PrintSettings['tagsPerPage']) =>
+    tagsPerPage === 80 ? { pageMargin: 2, tagGap: 0 } : { pageMargin: 8.5, tagGap: 1 };
+
 const calculateTagDimensions = (settings: PrintSettings) => {
     const { cols, rows, orientation } = getLayoutConfig(settings.tagsPerPage);
     const isBillPrinter = settings.tagsPerPage === 80;
-    const pageMargin = isBillPrinter ? 2 : 10;
-    const tagGap = isBillPrinter ? 0 : 4;
+    const { pageMargin, tagGap } = pageSpacing(settings.tagsPerPage);
     const isLandscape = orientation === 'landscape';
     const pageWidth = isBillPrinter ? 80 : (isLandscape ? 297 : 210);
     const pageHeight = isLandscape ? 210 : 297; 
@@ -148,9 +154,10 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
     const { width: tagWidthMm, height: tagHeightMm } = calculateTagDimensions(settings);
     
     // Calculate scale to fit content into the tag dimensions
-    // We use a fixed content size of 800x540 (approx A4 aspect ratio) to ensure consistent layout
+    // Khung rộng 800, cao theo đúng tỉ lệ ô tem để tem lấp kín ô tới sát đường cắt. Máy in bill giữ khung 800 x 540.
+    const isBill = settings.tagsPerPage === 80;
     const contentWidth = 800;
-    const contentHeight = 540;
+    const contentHeight = isBill ? 540 : Math.round((contentWidth * tagHeightMm) / tagWidthMm);
     
     const containerWidthPx = tagWidthMm * 3.78; // Convert mm to px (approx 96 DPI)
     const containerHeightPx = tagHeightMm * 3.78;
@@ -159,7 +166,8 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
     const scaleY = containerHeightPx / contentHeight;
     
     // Use the smaller scale to ensure content fits both width and height
-    const scale = Math.min(scaleX, scaleY) * 0.95; // 0.95 for safety margin
+    // Trừ 0,4% phòng làm tròn để không mất nét viền; máy in bill chừa 5% vì đầu in không tới mép giấy
+    const scale = Math.min(scaleX, scaleY) * (isBill ? 0.95 : 0.996);
     
     const originalPrice = parseCurrency(product.giaGoc);
     const finalPrice = parseCurrency(product.giaGiam);
@@ -212,7 +220,7 @@ const generateModernPriceTagHTML = (product: Product, employeeName: string, sett
     const discountSeparator = isShortName ? '<br/>' : ' ';
 
     // Máy in bill: tem cao theo nội dung nên phải đặt chiều cao bằng khung đã thu nhỏ, nếu không tem cao bằng khung gốc 540px
-    const billHeight = settings.tagsPerPage === 80 ? ` style="height:${Math.ceil(contentHeight * scale) + 8}px;min-height:0"` : '';
+    const billHeight = isBill ? ` style="height:${Math.ceil(contentHeight * scale) + 8}px;min-height:0"` : '';
 
     return `
     <div class="price-tag modern"${billHeight}>
@@ -547,8 +555,7 @@ const getPrintStyles = (settings: PrintSettings): string => {
     const { cols, rows, orientation } = getLayoutConfig(settings.tagsPerPage);
     const isBillPrinter = settings.tagsPerPage === 80;
 
-    const pageMargin = isBillPrinter ? 2 : 10;
-    const tagGap = isBillPrinter ? 0 : 4;
+    const { pageMargin, tagGap } = pageSpacing(settings.tagsPerPage);
     
     const isLandscape = orientation === 'landscape';
     const pageWidth = isBillPrinter ? 80 : (isLandscape ? 297 : 210);
@@ -885,7 +892,8 @@ const getPrintStyles = (settings: PrintSettings): string => {
         /* Không viền đen bao quanh tem: chỗ cắt đã có đường nét đứt, mỗi kiểu tem có viền thiết kế riêng bên trong */
         border: none;
         box-sizing: border-box;
-        padding: 4px;
+        /* Không lề: viền thiết kế của tem ra tới mép ô, sát đường cắt */
+        padding: 0;
         position: relative;
         page-break-inside: avoid;
         display: flex;
@@ -1070,7 +1078,6 @@ const getPrintStyles = (settings: PrintSettings): string => {
       .size-single .price-tag { --fp-grow: 1.3; }
       .size-single .original-price::after { height: 6px; }
       .size-single .ghost-bar, .size-single .vertical-info-container { width: 40px; }
-      .size-single .price-tag { padding: 20px; }
       .size-single .inner-border { border-top: 10px solid black; border-left: 10px solid black; border-right: 10px solid black; border-bottom: 14px solid black; padding: 10px 0; }
       .size-single .qr-code { width: 30mm; height: 30mm; }
       
@@ -1118,7 +1125,6 @@ const getPrintStyles = (settings: PrintSettings): string => {
       .size-double .price-tag { --fp-grow: 1.3; }
       .size-double .original-price::after { height: 5px; }
       .size-double .ghost-bar, .size-double .vertical-info-container { width: 30px; }
-      .size-double .price-tag { padding: 10px; }
       .size-double .inner-border { border-top: 8px solid black; border-left: 8px solid black; border-right: 8px solid black; border-bottom: 12px solid black; padding: 8px 0; }
       .size-double .qr-code { width: 25mm; height: 25mm; }
       
@@ -1199,7 +1205,6 @@ const getPrintStyles = (settings: PrintSettings): string => {
       .size-medium .price-tag { --fp-grow: 1.3; }
       .size-medium .original-price::after { height: 3px; }
       .size-medium .ghost-bar, .size-medium .vertical-info-container { width: 18px; }
-      .size-medium .price-tag { padding: 4px; }
       .size-medium .inner-border { border-top: 6px solid black; border-left: 6px solid black; border-right: 6px solid black; border-bottom: 10px solid black; padding: 4px 0; }
       .size-medium .qr-code { width: 14mm; height: 14mm; }
       .size-medium .product-name { padding-right: 15mm; }
@@ -1237,7 +1242,6 @@ const getPrintStyles = (settings: PrintSettings): string => {
       .size-small .price-tag { --fp-grow: 1; }
       .size-small .original-price::after { height: 2px; }
       .size-small .ghost-bar, .size-small .vertical-info-container { width: 14px; }
-      .size-small .price-tag { padding: 3px; }
       .size-small .inner-border { border-top: 4px solid black; border-left: 4px solid black; border-right: 4px solid black; border-bottom: 8px solid black; padding: 2px 0; }
       .size-small .qr-code { width: 5.5mm; height: 5.5mm; }
       .size-small .product-name { padding-right: 7mm; }
@@ -1284,7 +1288,6 @@ const getPrintStyles = (settings: PrintSettings): string => {
       .size-tiny .price-tag { --fp-grow: 1.18; }
       .size-tiny .original-price::after { height: 1px; }
       .size-tiny .ghost-bar, .size-tiny .vertical-info-container { width: 12px; }
-      .size-tiny .price-tag { padding: 2px; }
       .size-tiny .inner-border { border-top-width: 2px; border-left-width: 2px; border-right-width: 2px; border-bottom-width: 8px; padding: 2px 0; }
       .size-tiny .qr-code { width: 6mm; height: 6mm; }
       .size-tiny .product-name { padding-right: 8mm; }
@@ -1456,15 +1459,14 @@ export const buildPriceTagPreview = async (products: Product[], employeeName: st
 };
 
 /**
- * Đường cắt nét đứt trên một trang tem: chạy giữa khe 4 mm giữa các tem và quanh mép ngoài khối tem, chỉ trong phần có tem
+ * Đường cắt nét đứt trên một trang tem: chạy giữa khe giữa các tem (pageSpacing) và quanh mép ngoài khối tem, chỉ trong phần có tem
  * (trang cuối ít tem thì đường ngắn lại). Cắt theo đường là tách được từng tem. Máy in bill không cần.
  */
 export const cutLinesHtml = (tagCount: number, settings: PrintSettings): string => {
   if (settings.tagsPerPage === 80 || tagCount <= 0) return '';
   const { cols } = getLayoutConfig(settings.tagsPerPage);
   const { width, height } = calculateTagDimensions(settings);
-  const margin = 10;
-  const gap = 4;
+  const { pageMargin: margin, tagGap: gap } = pageSpacing(settings.tagsPerPage);
   const usedCols = Math.min(cols, tagCount);
   const usedRows = Math.ceil(tagCount / cols);
   const mm = (value: number) => `${Math.round(value * 100) / 100}mm`;
