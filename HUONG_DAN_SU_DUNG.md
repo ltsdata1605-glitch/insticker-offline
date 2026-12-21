@@ -22,7 +22,7 @@ Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nh�
 | **Giờ Vàng** | Tem A4 giờ vàng, có thời gian và số suất | Như Giá Sốc |
 | **Sticker** | Tem giá như Event, chọn kiểu tem và bố cục (1 đến 24 tem mỗi trang hoặc máy in bill K80) lúc bấm in | Như Giá Sốc, dùng chung danh sách với Giá Sốc |
 | **Phiếu** | Phiếu rút thăm, 4 phiếu mỗi trang, tự nhảy số | Gõ trực tiếp vào phiếu 1, các phiếu còn lại tự theo |
-| **Combo** | Bảng "COMBO GIÁ SỐC" A4 đứng, in trắng đen, mỗi combo một trang | File combo, hoặc gõ vào bảng sửa |
+| **Combo** | Bảng "COMBO GIÁ SỐC" A4 đứng, in trắng đen, mỗi combo một trang | File combo, bảng giá ERP mẫu 81 (nhiều file), hoặc gõ vào bảng sửa |
 | **Event** | Tem giá 1 đến 24 tem mỗi trang hoặc máy in bill K80 (trước bản 1.2.0 tab này tên là Sticker). Mặc định ẩn; nhờ người quản lý bật nếu cần | Bảng giá ERP mẫu 81, nhập tay, quét mã |
 
 ## In
@@ -42,6 +42,8 @@ Mỗi combo in một trang A4 đứng, trắng đen. Trang gồm danh sách sả
 - **Mẫu 1 đến Mẫu 4:** băng rôn đen có tem tròn, flash sale sọc chéo, voucher có cuống phiếu, tối giản. Tiêu đề sửa được ở ô Tiêu đề.
 - **Mã QR, Khuyến mãi, Thời gian:** ba công tắc bật tắt phần đó trên bảng. Mã QR dựng từ cột Code, quét ra đúng mã sản phẩm.
 - **File mẫu, Nhập file, Xuất file:** cột theo thứ tự STT combo | Code | Tên sản phẩm | Giá gốc | Giá giảm | Khuyến mãi | Thời gian áp dụng. Các dòng cùng STT combo là một combo (1, 1, 1, 2, 2…), không cần nằm liền nhau, nên lọc hay sắp xếp trong Excel không làm lẫn combo. Khuyến mãi và thời gian chỉ cần ghi ở dòng đầu mỗi combo. File cũ không có cột STT combo vẫn nhập được: khi đó dòng trống ngăn cách hai combo. Xuất file ra đúng định dạng này để sửa rồi nhập lại.
+- **Nhập file bảng giá ERP:** nút **Nhập file** cũng nhận file bảng giá ERP mẫu 81 như tab Sticker, chọn được nhiều file một lần (mỗi nhóm hàng một file). Nhập xong hiện hộp **Chọn sản phẩm từ bảng giá**: tìm theo tên không dấu hoặc mã, lọc theo từng file, tick sản phẩm ở các nhóm khác nhau rồi bấm **Tạo combo mới** hoặc **Thêm vào combo** đang sửa. Các file chỉ có tối đa 10 sản phẩm thì app tick sẵn hết. Bảng giá được giữ lại cho lần sau, mở bằng nút **Chọn sản phẩm**. Trùng mã thì lấy giá của file nhập sau; combo đã ghép không tự đổi giá, muốn lấy giá mới thì chọn lại sản phẩm đó và thêm vào combo. Khuyến mãi trong bảng giá không đưa vào combo, tự ghi ở ô Khuyến mãi.
+- **Lưu combo:** đặt tên (không in) rồi bấm **Lưu combo**. Mở lại ở **Combo đã lưu**, thêm, sửa, xoá sản phẩm rồi bấm **Lưu thay đổi**, hoặc **Lưu bản mới** để giữ cả bản cũ. Xoá hết danh sách đang soạn thì combo đã lưu vẫn còn. Combo đang soạn, combo đã lưu và bảng giá combo đều nằm trong file sao lưu.
 - Mỗi combo tối đa 10 sản phẩm; bảng luôn có ít nhất 4 dòng, thiếu thì để dòng trống viết tay. Bỏ dấu tick ở danh sách combo thì combo đó không in.
 
 ## Tab Sticker: tem giá, chọn kiểu và bố cục

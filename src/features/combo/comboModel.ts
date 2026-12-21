@@ -28,6 +28,10 @@ export interface ComboItem {
 
 export interface Combo {
     id: string;
+    /** Tên người dùng đặt, chỉ hiện trong app (không in). Không có thì lấy theo sản phẩm. */
+    name?: string;
+    /** Bản trong Combo đã lưu mà combo này được mở hoặc lưu ra (comboLibrary.ts). */
+    savedId?: string;
     items: ComboItem[];
     promotion: string;
     period: string;
@@ -106,8 +110,9 @@ export const parseMoney = (value: unknown): number | null => {
     return digits ? Number(digits) : null;
 };
 
-/** Tên ngắn cho danh sách combo: sản phẩm đầu và số sản phẩm. */
+/** Tên ngắn cho danh sách combo: tên đã đặt, không có thì sản phẩm đầu và số sản phẩm. */
 export const comboLabel = (combo: Combo): string => {
+    if (combo.name?.trim()) return combo.name.trim();
     const items = filledItems(combo);
     if (items.length === 0) return 'Combo trống';
     const first = items[0].name.trim() || items[0].code.trim() || 'Sản phẩm';
@@ -145,6 +150,9 @@ const findHeader = (rows: unknown[][]): { index: number; columns: Record<Column,
     }
     return null;
 };
+
+/** File có dòng tiêu đề của file combo. */
+export const hasComboHeader = (rows: unknown[][]): boolean => findHeader(rows) !== null;
 
 /**
  * Đọc các dòng của file combo. Có cột STT COMBO thì các dòng cùng số là một combo, theo thứ tự số xuất hiện lần đầu; dòng để

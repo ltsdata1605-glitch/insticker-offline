@@ -9,13 +9,21 @@ import { toast } from '../../components/shared/ui/toast';
 import { openPrintPreview } from '../../platform/printPreview';
 import { getSetting, saveSetting } from '../sticker-event/services/dbService';
 import { FONT_CSS } from '../tao-ma/maCode';
+import { ComboLibraryDialog } from './ComboLibraryDialog';
+import { ComboPricePicker } from './ComboPricePicker';
+import type { SavedCombo } from './comboLibrary';
+import { hasUnsavedChanges, openSaved, saveToLibrary, savedVersionOf } from './comboLibrary';
+import type { ComboPriceProduct, ComboPriceSource } from './comboPrices';
+import { addPriceSources, isPriceFile, mergePrices, mergeProductsIntoItems, parsePriceFile } from './comboPrices';
 import type { Combo, ComboItem, ComboShow, ComboState } from './comboModel';
 import {
     COMBO_TEMPLATES, DEFAULT_COMBO_STATE, DEFAULT_TITLE, MAX_ITEMS, SAMPLE_COMBOS,
-    comboDocument, comboLabel, comboRows, comboTotals, emptyCombo, emptyItem, formatMoney, isBlankCombo, parseComboRows, parseMoney,
+    comboDocument, comboLabel, comboRows, comboTotals, emptyCombo, emptyItem, formatMoney, isBlankCombo, newId, parseComboRows, parseMoney,
 } from './comboModel';
 
 const STATE_KEY = 'comboState';
+const LIBRARY_KEY = 'comboLibrary';
+const PRICES_KEY = 'comboPriceSources';
 /** Ô nhiều dòng: Enter xuống dòng, ô cao theo số dòng (2 đến 5). */
 const area = 'block w-full min-w-0 rounded-control border border-slate-200 bg-white px-2 py-1.5 text-[13px] leading-snug text-slate-900 resize-none focus:outline-none focus:border-rose-400';
 const rowsOf = (text: string | undefined) => Math.min(5, Math.max(2, (text ?? '').split('\n').length));
@@ -66,12 +74,23 @@ export default function ComboView() {
     const [state, setState] = useState<ComboState>(DEFAULT_COMBO_STATE);
     const [loaded, setLoaded] = useState(false);
     const [clearAsk, setClearAsk] = useState(false);
+    const [library, setLibraryState] = useState<SavedCombo[]>([]);
+    const [priceSources, setPriceSourcesState] = useState<ComboPriceSource[]>([]);
+    const [libraryOpen, setLibraryOpen] = useState(false);
+    /** Hộp chọn sản phẩm đang mở, kèm các mã chọn sẵn. `key` đổi thì hộp mở lại từ đầu. */
+    const [picker, setPicker] = useState<{ key: string; preselected: string[] } | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         let alive = true;
-        void getSetting<Partial<ComboState>>(STATE_KEY).then(saved => {
+        void Promise.all([
+            getSetting<Partial<ComboState>>(STATE_KEY),
+            getSetting<SavedCombo[]>(LIBRARY_KEY),
+            getSetting<ComboPriceSource[]>(PRICES_KEY),
+        ]).then(([saved, savedLibrary, savedPrices]) => {
             if (!alive) return;
+            if (Array.isArray(savedLibrary)) setLibraryState(savedLibrary);
+            if (Array.isArray(savedPrices)) setPriceSourcesState(savedPrices);
             if (saved) {
                 setState({
                     ...DEFAULT_COMBO_STATE,
@@ -101,6 +120,7 @@ export default function ComboView() {
         [active, state.template, state.title, state.show],
     );
     const printable = combos.filter(combo => combo.selected && !isBlankCombo(combo));
+    const priceCount = useMemo(() => mergePrices(priceSources).length, [priceSources]);
     const totals = active ? comboTotals(active) : null;
 
     const setCombos = (next: Combo[], activeId = state.activeId) => setState(s => ({ ...s, combos: next, activeId }));
@@ -128,20 +148,84 @@ export default function ComboView() {
         setCombos(next, next[0]?.id ?? null);
     };
 
-    const importFile = async (file: File) => {
-        try {
-            const XLSX = await import('xlsx');
-            const workbook = XLSX.read(await file.arrayBuffer());
-            const rows = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[workbook.SheetNames[0]], { header: 1, raw: false, defval: '' });
-            const imported = parseComboRows(rows);
-            if (imported.length === 0) {
-                toast.error('File không có combo nào. Dùng đúng cột của file mẫu.');
-                return;
+    // Combo đã lưu và bảng giá ghi ngay, không chờ như danh sách đang soạn
+    const setLibrary = (next: SavedCombo[]) => { setLibraryState(next); void saveSetting(LIBRARY_KEY, next); };
+    const setPriceSources = (next: ComboPriceSource[]) => { setPriceSourcesState(next); void saveSetting(PRICES_KEY, next); };
+
+    const savedVersion = savedVersionOf(library, active);
+    const unsaved = Boolean(active && savedVersion && hasUnsavedChanges(savedVersion, active));
+    const saveCombo = (asNew = false) => {
+        if (!active || isBlankCombo(active)) return;
+        const result = saveToLibrary(library, active, asNew);
+        setLibrary(result.library);
+        updateActive(result.combo);
+        toast.success(`Đã lưu combo "${result.combo.name}"`);
+    };
+    /** Thêm combo vào danh sách và mở nó. Combo trống chưa nhập gì thì được thay. */
+    const openCombo = (combo: Combo) => setCombos([...combos.filter(item => !isBlankCombo(item)), combo], combo.id);
+    const openFromLibrary = (saved: SavedCombo) => {
+        setLibraryOpen(false);
+        const opened = combos.find(combo => combo.savedId === saved.id);
+        if (opened) {
+            setCombos(combos, opened.id);
+            toast.success(`Combo "${saved.name}" đang có trong danh sách`);
+            return;
+        }
+        openCombo(openSaved(saved));
+    };
+
+    const addProducts = (products: ComboPriceProduct[]) => {
+        const next = mergeProductsIntoItems(active, products);
+        if (!next) return;
+        updateActive({ items: next });
+        setPicker(null);
+        toast.success(`Đã thêm ${products.length} sản phẩm vào combo ${activeIndex + 1}`);
+    };
+    const createFromProducts = (products: ComboPriceProduct[]) => {
+        const items = mergeProductsIntoItems(null, products);
+        if (!items) return;
+        openCombo({ ...emptyCombo(), items });
+        setPicker(null);
+        toast.success(`Đã tạo combo ${products.length} sản phẩm`);
+    };
+
+    /**
+     * Nhận nhiều file một lần, mỗi file là file combo (đúng cột file mẫu, thay danh sách đang có) hoặc bảng giá ERP mẫu 81 như
+     * tab Sticker (thêm vào bảng giá rồi mở hộp chọn sản phẩm để ghép combo).
+     */
+    const importFiles = async (files: File[]) => {
+        const XLSX = await import('xlsx');
+        const imported: Combo[] = [];
+        const prices: ComboPriceSource[] = [];
+        for (const file of files) {
+            const prefix = files.length > 1 ? `${file.name}: ` : '';
+            try {
+                const workbook = XLSX.read(await file.arrayBuffer());
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
+                if (isPriceFile(raw)) {
+                    const products = parsePriceFile(raw);
+                    if (products.length === 0) toast.error(`Không thấy sản phẩm nào trong ${file.name}`);
+                    else prices.push({ id: newId(), fileName: file.name, products });
+                    continue;
+                }
+                const found = parseComboRows(XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: '' }));
+                if (found.length === 0) toast.error(`${prefix}File không có combo nào. Dùng đúng cột của file mẫu hoặc file bảng giá ERP.`);
+                imported.push(...found);
+            } catch {
+                toast.error(`${prefix}Không đọc được file Excel`);
             }
+        }
+        if (imported.length > 0) {
             setCombos(imported, imported[0].id);
             toast.success(`Đã nhập ${imported.length} combo`);
-        } catch {
-            toast.error('Không đọc được file Excel');
+        }
+        if (prices.length > 0) {
+            setPriceSources(addPriceSources(priceSources, prices));
+            const codes = mergePrices(prices).map(entry => entry.code);
+            toast.success(`Đã nhập ${prices.length} file giá, ${codes.length} sản phẩm`);
+            // Nhập thêm file khi hộp đang mở thì giữ nguyên những gì đang chọn
+            setPicker(current => current ?? { key: newId(), preselected: codes.length <= MAX_ITEMS ? codes : [] });
         }
     };
     const writeFile = async (list: Combo[], name: string) => {
@@ -229,14 +313,24 @@ export default function ComboView() {
                     {/* Nhập, xuất file */}
                     <div className="grid grid-cols-3 gap-2">
                         <Button variant="secondary" size="sm" icon="spreadsheet" onClick={() => void writeFile(SAMPLE_COMBOS, 'Mau_Combo.xlsx')} title="Tải file mẫu có sẵn 2 combo ví dụ">File mẫu</Button>
-                        <Button variant="secondary" size="sm" icon="upload" onClick={() => fileInput.current?.click()} title="Nhập file combo theo đúng cột của file mẫu">Nhập file</Button>
+                        <Button variant="secondary" size="sm" icon="upload" onClick={() => fileInput.current?.click()} title="Nhập file combo theo file mẫu, hoặc file bảng giá ERP như tab Sticker. Chọn được nhiều file một lần">Nhập file</Button>
                         <Button variant="secondary" size="sm" icon="download" disabled={combos.length === 0} onClick={() => void writeFile(combos, 'Combo.xlsx')} title="Xuất các combo đang có ra file cùng định dạng">Xuất file</Button>
-                        <input ref={fileInput} type="file" accept=".xlsx,.xls,.csv" className="hidden" data-testid="combo-file"
-                            onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void importFile(file); }} />
+                        <input ref={fileInput} type="file" multiple accept=".xlsx,.xls,.csv" className="hidden" data-testid="combo-file"
+                            onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; if (files.length > 0) void importFiles(files); }} />
                     </div>
                     <p className="text-[12px] text-slate-500 -mt-2">
-                        Cột: STT combo | Code | Tên sản phẩm | Giá gốc | Giá giảm | Khuyến mãi | Thời gian áp dụng. Các dòng cùng STT combo là một combo.
+                        Nhập file nhận file combo hoặc nhiều file bảng giá ERP cùng lúc. Cột file combo: STT combo | Code | Tên sản phẩm | Giá gốc | Giá giảm | Khuyến mãi | Thời gian áp dụng. Các dòng cùng STT combo là một combo.
                     </p>
+
+                    {/* Bảng giá đã nhập: chọn sản phẩm từ nhiều file để ghép combo */}
+                    {priceSources.length > 0 && (
+                        <div className="flex items-center gap-2 rounded-control border border-slate-200 bg-slate-50 px-3 py-2">
+                            <p className="flex-1 min-w-0 text-[13px] text-slate-700" data-testid="combo-price-summary">
+                                <span className="font-bold">Bảng giá:</span> {priceSources.length} file, {priceCount.toLocaleString('vi-VN')} sản phẩm
+                            </p>
+                            <Button size="sm" variant="secondary" icon="search" onClick={() => setPicker({ key: newId(), preselected: [] })}>Chọn sản phẩm</Button>
+                        </div>
+                    )}
 
                     {/* Danh sách combo */}
                     {combos.length > 0 && (
@@ -262,7 +356,21 @@ export default function ComboView() {
 
                     {/* Sửa combo đang xem */}
                     <div className="space-y-2">
-                        <p className="text-[13px] font-bold text-slate-700">{active ? `Sửa combo ${activeIndex + 1}` : 'Nhập combo'}</p>
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-[13px] font-bold text-slate-700">
+                                {active ? `Sửa combo ${activeIndex + 1}` : 'Nhập combo'}
+                                {savedVersion && <span className={`ml-2 text-[12px] font-semibold ${unsaved ? 'text-amber-600' : 'text-emerald-600'}`} data-testid="combo-saved-status">{unsaved ? 'Có thay đổi chưa lưu' : 'Đã lưu'}</span>}
+                            </p>
+                            <Button variant="ghost" size="xs" icon="history" onClick={() => setLibraryOpen(true)}>Combo đã lưu ({library.length})</Button>
+                        </div>
+                        <div className="flex gap-2">
+                            <input className={field} aria-label="Tên combo" placeholder="Tên combo để lưu (không in)" value={active?.name ?? ''} onChange={e => updateActive({ name: e.target.value })} />
+                            <Button size="sm" variant="secondary" icon="save" className="shrink-0" disabled={!loaded || !active || isBlankCombo(active) || (savedVersion !== null && !unsaved)}
+                                title="Lưu combo để mở lại, thêm bớt sản phẩm và in lần sau" onClick={() => saveCombo()}>
+                                {savedVersion ? 'Lưu thay đổi' : 'Lưu combo'}
+                            </Button>
+                            {savedVersion && <Button size="sm" variant="secondary" icon="copy" className="shrink-0" title="Giữ bản đã lưu, lưu combo này thành một combo khác" onClick={() => saveCombo(true)}>Lưu bản mới</Button>}
+                        </div>
                         <div className="grid grid-cols-[72px_minmax(0,1fr)_88px_88px_24px] gap-1 text-[11px] font-semibold text-slate-500 px-0.5">
                             <span>Code</span><span>Tên sản phẩm</span><span className="text-right">Giá gốc</span><span className="text-right">Giá giảm</span><span />
                         </div>
@@ -302,11 +410,33 @@ export default function ComboView() {
                 </div>
             </SectionCard>
 
+            {picker && (
+                <ComboPricePicker
+                    key={picker.key}
+                    sources={priceSources}
+                    active={active}
+                    activeNumber={activeIndex + 1}
+                    preselected={picker.preselected}
+                    onClose={() => setPicker(null)}
+                    onImport={() => fileInput.current?.click()}
+                    onRemoveSource={id => setPriceSources(priceSources.filter(source => source.id !== id))}
+                    onAdd={addProducts}
+                    onCreate={createFromProducts}
+                />
+            )}
+            {libraryOpen && (
+                <ComboLibraryDialog
+                    library={library}
+                    onClose={() => setLibraryOpen(false)}
+                    onOpen={openFromLibrary}
+                    onDelete={saved => setLibrary(library.filter(item => item.id !== saved.id))}
+                />
+            )}
             {clearAsk && (
                 <ConfirmDialog
                     isOpen
                     title="Xoá hết combo?"
-                    message={`Xoá ${combos.length} combo khỏi danh sách. Không hoàn tác được.`}
+                    message={`Xoá ${combos.length} combo khỏi danh sách. Không hoàn tác được. Combo đã lưu vẫn còn.`}
                     confirmText="Xoá hết"
                     variant="danger"
                     onConfirm={() => { setCombos([], null); setClearAsk(false); }}

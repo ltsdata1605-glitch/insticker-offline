@@ -50,6 +50,10 @@ export const SETTING_KEYS = [
   'kiemQuyHistory',
   // In nhãn Tomy: các tem đang soạn, căn chỉnh in, danh sách màu FIFO
   'inNhanState',
+  // Combo: các combo đang soạn, combo đã lưu, các file bảng giá đã nhập
+  'comboState',
+  'comboLibrary',
+  'comboPriceSources',
 ] as const;
 
 export interface BackupData {
