@@ -199,6 +199,8 @@ export const TagRender: React.FC<TagRenderProps> = ({ products, settings, employ
             /* Đường cắt nét đứt chỉ cần trên giấy (giữa các tem); xem trước một tem thì trông như viền thừa */
             .tag-preview-stack .price-tag::after { display: none; }
             .${GHOST_CLASS} { opacity: 0.22; }
+            /* Giá gốc chưa nhập thì đường gạch của nó cũng mờ */
+            .ctw-old-row:has(.${GHOST_CLASS})::after { opacity: 0.22; }
             .tag-editable .price-tag:first-child [data-edit] { cursor: text; }
             .tag-editable .price-tag:first-child [data-edit]:hover { outline: 3px dashed #0284c7; outline-offset: 2px; }
             /* Ghi đè phần mờ: rê chuột vào phần chưa nhập vẫn thấy rõ chỗ bấm */

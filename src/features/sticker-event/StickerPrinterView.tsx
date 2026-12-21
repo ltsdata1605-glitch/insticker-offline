@@ -262,6 +262,7 @@ export default function StickerPrinterView() {
                             onTitleChange={tag.setTitle}
                             onSubtitleChange={tag.setSubtitle}
                             onFontScaleChange={tag.setFontScale}
+                            onStrikeOldPriceChange={tag.setStrikeOldPrice}
                             onStickerStyleChange={tag.setStickerStyle}
                             listSearch={stripSearchActive && manualPages.length > 0 ? {
                                 value: stripQuery,

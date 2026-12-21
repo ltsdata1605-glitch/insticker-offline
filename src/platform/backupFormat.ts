@@ -30,6 +30,8 @@ export const SETTING_KEYS = [
   // Tiêu đề, dòng phụ của kiểu Giá sốc cuối tuần (tab Sticker)
   'stickerTagTitle',
   'stickerTagSubtitle', 'stickerTagFontScale',
+  // Có gạch ngang giá gốc trên tem hay không
+  'stickerTagStrikeOldPrice',
   'printSettings',
   'modernPositions',
   'globalFont',

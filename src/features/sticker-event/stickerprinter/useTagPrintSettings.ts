@@ -10,6 +10,8 @@ export const STICKER_TAG_STYLE_KEY = 'stickerTagStyle';
 /** Tiêu đề và dòng phụ của kiểu Giá sốc cuối tuần ở tab Sticker. Có trong file sao lưu. */
 export const STICKER_TAG_TITLE_KEY = 'stickerTagTitle';
 export const STICKER_TAG_FONT_SCALE_KEY = 'stickerTagFontScale';
+/** Có gạch ngang giá gốc trên tem của tab Sticker hay không. Có trong file sao lưu. */
+export const STICKER_TAG_STRIKE_KEY = 'stickerTagStrikeOldPrice';
 export const STICKER_TAG_SUBTITLE_KEY = 'stickerTagSubtitle';
 export const DEFAULT_STICKER_TAG_STYLE: PrintSettings['stickerStyle'] = 'modern';
 
@@ -31,6 +33,8 @@ export function useTagPrintSettings(active: boolean) {
     // Cỡ chữ từng ô do người dùng chỉnh, theo kiểu tem
     const [fontScale, setFontScaleState] = useState<NonNullable<PrintSettings['stickerFontScale']>>({});
     const fontScaleChosen = useRef(false);
+    const [strikeOldPrice, setStrikeState] = useState(true);
+    const strikeChosen = useRef(false);
     // Cài đặt đọc từ ổ đĩa về sau khi người dùng đã chọn (máy chậm) không được ghi đè lựa chọn vừa chọn
     const chosen = useRef<Partial<PrintSettings>>({});
     const styleChosen = useRef(false);
@@ -46,7 +50,8 @@ export function useTagPrintSettings(active: boolean) {
             getSetting<string>(STICKER_TAG_TITLE_KEY).catch(() => null),
             getSetting<string>(STICKER_TAG_SUBTITLE_KEY).catch(() => null),
             getSetting<PrintSettings['stickerFontScale']>(STICKER_TAG_FONT_SCALE_KEY).catch(() => null),
-        ]).then(([settings, name, style, savedTitle, savedSubtitle, savedScale]) => {
+            getSetting<boolean>(STICKER_TAG_STRIKE_KEY).catch(() => null),
+        ]).then(([settings, name, style, savedTitle, savedSubtitle, savedScale, savedStrike]) => {
             if (!alive) return;
             setSaved({ ...restorePrintSettings(settings), ...chosen.current });
             if (!styleChosen.current) setTagStyle(tagStyleOf(style));
@@ -54,6 +59,7 @@ export function useTagPrintSettings(active: boolean) {
             if (!textChosen.current.title && typeof savedTitle === 'string') setTitleState(savedTitle);
             if (!textChosen.current.subtitle && typeof savedSubtitle === 'string') setSubtitleState(savedSubtitle);
             if (!fontScaleChosen.current && savedScale && typeof savedScale === 'object') setFontScaleState(savedScale);
+            if (!strikeChosen.current && typeof savedStrike === 'boolean') setStrikeState(savedStrike);
         });
         return () => { alive = false; };
     }, [active]);
@@ -71,8 +77,8 @@ export function useTagPrintSettings(active: boolean) {
     // Không ghi vào cài đặt chung.
     const settings = useMemo(() => ({
         ...saved, stickerStyle: tagStyle, showEmployeeName: true, showPrintTime: true, stickerTitle: title, stickerSubtitle: subtitle,
-        stickerFontScale: fontScale,
-    }), [saved, tagStyle, title, subtitle, fontScale]);
+        stickerFontScale: fontScale, strikeOldPrice,
+    }), [saved, tagStyle, title, subtitle, fontScale, strikeOldPrice]);
 
     const setEmployeeName = useCallback((name: string) => {
         employeeChosen.current = true;
@@ -91,6 +97,12 @@ export function useTagPrintSettings(active: boolean) {
         saveSetting(STICKER_TAG_SUBTITLE_KEY, value).catch(() => {});
     }, []);
 
+    const setStrikeOldPrice = useCallback((value: boolean) => {
+        strikeChosen.current = true;
+        setStrikeState(value);
+        saveSetting(STICKER_TAG_STRIKE_KEY, value).catch(() => {});
+    }, []);
+
     /** Đổi hệ số cỡ chữ ô `field` của kiểu tem đang chọn; 1 là bỏ chỉnh. */
     const setFontScale = useCallback((field: string, scale: number) => {
         fontScaleChosen.current = true;
@@ -107,6 +119,7 @@ export function useTagPrintSettings(active: boolean) {
     return {
         settings,
         setFontScale,
+        setStrikeOldPrice,
         employeeName,
         setEmployeeName,
         setTitle,

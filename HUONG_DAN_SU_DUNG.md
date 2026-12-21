@@ -73,6 +73,8 @@ Trang in (A4, 1 đến 24 tem mỗi trang) có **đường cắt** nét đứt m
 
 Mỗi sticker in thành một tem giá như tab Event: tên sản phẩm, giá cũ là giá gạch, giá mới là giá bán, dòng khuyến mãi. Sticker có mã thì tem luôn có mã QR; xoá trống ô Mã QR nếu không muốn in QR. Tem không in thưởng. **Người in** nhập ở ô cạnh Kiểu sticker, riêng với tab Event; để trống thì tem chỉ in giờ in.
 
+**Gạch ngang giá gốc:** công tắc **Gạch ngang** cạnh ô Giá cũ bật tắt đường kẻ ngang trên giá gốc. Áp dụng cho mọi sticker, cả bốn kiểu tem và bản in; app nhớ lựa chọn này.
+
 Khung xem trước dùng đúng phông và cỡ chữ của bản in nên thấy sao in ra vậy. Ô nào chưa nhập thì phần đó trên tem hiện mờ bằng nội dung mẫu để vẫn thấy bố cục; phần mờ không được in.
 
 ## Nạp dữ liệu cho tab Event

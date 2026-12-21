@@ -61,7 +61,14 @@ export interface PrintSettings {
   stickerSubtitle?: string;
   /** Tab Sticker: hệ số cỡ chữ từng ô theo kiểu tem, VD { octagon: { promotion: 1.2 } }. */
   stickerFontScale?: Partial<Record<string, Record<string, number>>>;
+  /** Tab Sticker: false là không kẻ đường gạch ngang trên giá gốc, ở mọi kiểu tem. Không có thì vẫn gạch. */
+  strikeOldPrice?: boolean;
 }
+
+/** Bỏ đường gạch giá gốc của cả bốn kiểu tem. */
+const noStrikeCss = `
+      .price-tag .original-price::after, .price-tag .ctw-old-row::after, .price-tag .cto-old span::after { display: none !important; }
+      .price-tag .line-through { text-decoration: none !important; }`;
 
 export type StickerStyle = 'default' | 'modern' | CanvasTagStyle;
 
@@ -639,7 +646,7 @@ const getPrintStyles = (settings: PrintSettings): string => {
     return `
       ${pageSetupCSS}
       ${fontFaceCSS}
-      ${canvasTagCss()}
+      ${canvasTagCss()}${settings.strikeOldPrice === false ? noStrikeCss : ''}
 
       body, .print-page {
         margin: 0;

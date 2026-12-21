@@ -807,3 +807,40 @@ test('Tab Giờ Vàng nhập file bảng giá ERP: mọi sản phẩm thành sti
   expect(await printSummary(win)).toMatch(/Số trang \| 2/);
   await s.close();
 });
+
+test('Tab Sticker: bật tắt đường gạch ngang giá gốc ở cả bốn kiểu, bản in theo đúng xem trước, nhớ sau khi mở lại', async () => {
+  const dirs = newDirs();
+  let s = await openApp(dirs);
+  // Có đường gạch khi phần tử giá gốc có nét gạch chữ hoặc lớp ::after đang hiện
+  const STRUCK = `(root) => [['.original-price', true], ['.ctw-old-row', true], ['.cto-old span', true], ['.line-through', false]].flatMap(([sel, after]) =>
+    [...root.querySelectorAll(sel)].map((el) => after ? getComputedStyle(el, '::after').display !== 'none' && getComputedStyle(el, '::after').content !== 'none' : getComputedStyle(el).textDecorationLine === 'line-through'))`;
+  const previewStruck = () => tagPreview(s.win).getByTestId('tag-render').evaluate((host, code) => (0, eval)(code)(host.shadowRoot), STRUCK);
+  const toggle = () => tagPreview(s.win).getByRole('switch', { name: 'Gạch ngang giá gốc' });
+  const printed = async () => {
+    await pressPrint(s.win);
+    await layoutDialog(s.win).getByRole('button', { name: /^4 Sticker \/ Trang/ }).click();
+    await printSummary(s.win);
+    const result = await evalInPrintDoc<boolean[]>(s, `(${STRUCK})(document)`);
+    await closePreview(s.win);
+    return result;
+  };
+  await chooseMode(s.win, 'Sticker');
+  await expect(toggle()).toBeChecked();
+  for (const style of ['Kiểu hiện đại', 'Giá sốc cuối tuần', 'Kiểu giảm sốc', 'Kiểu có sẵn']) {
+    await tagPreview(s.win).getByRole('button', { name: style }).click();
+    if (!(await toggle().isChecked())) await toggle().click();
+    await expect.poll(previewStruck, style).toEqual([true]);
+    expect(await printed(), style).toEqual([true]);
+    await toggle().click();
+    await expect.poll(previewStruck, style).toEqual([false]);
+    expect(await printed(), style).toEqual([false]);
+    if (process.env.STRIKE_SHOTS) await s.win.screenshot({ path: `${process.env.STRIKE_SHOTS}/tat-${style}.png` });
+  }
+  await s.win.waitForTimeout(300);
+  await s.close();
+  s = await openApp(dirs);
+  await chooseMode(s.win, 'Sticker');
+  await expect(toggle()).not.toBeChecked();
+  await expect.poll(previewStruck).toEqual([false]);
+  await s.close();
+});

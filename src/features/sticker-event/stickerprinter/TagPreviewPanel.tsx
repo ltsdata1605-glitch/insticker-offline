@@ -1,6 +1,7 @@
 import { formatPriceInput, hasPriceUnit } from './priceUnit';
 import React, { useId, useMemo, useRef } from 'react';
 import { Button, Input, SectionCard } from '../../../components/shared/ui';
+import { Switch } from '../../../components/shared/ui/Switch';
 import { AppIcon } from '../../../components/shared/ui/icon/AppIcon';
 import { DEFAULT_WEEKEND_SUBTITLE, DEFAULT_WEEKEND_TITLE } from '../services/canvasTagStyles';
 import { StickerStylePicker } from './StickerStylePicker';
@@ -56,6 +57,8 @@ interface TagPreviewPanelProps {
     onSubtitleChange?: (subtitle: string) => void;
     /** Thu nhỏ, phóng to chữ từng ô của kiểu tem đang chọn (bấm vào ô trên tem). */
     onFontScaleChange?: (field: string, scale: number) => void;
+    /** Bật tắt đường gạch ngang trên giá gốc, áp dụng cho mọi sticker và mọi kiểu. */
+    onStrikeOldPriceChange?: (value: boolean) => void;
     /** Khung xương mờ khi sticker đang soạn còn ô trống: xem TagRender. */
     ghostAlternative?: Product[];
     /** Không có khi đang xem các dòng của file giá: các dòng này sửa ở file, không sửa từng tem. */
@@ -86,7 +89,7 @@ const layoutCaption = (tagsPerPage: PrintSettings['tagsPerPage']) =>
 
 /** Khung xem trước của tab Sticker: tem giá theo kiểu đang chọn, không dùng nền Giá Sốc, kèm các ô sửa nội dung. */
 export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
-    products, settings, employeeName, onEmployeeNameChange, employeeInputRef, employeeMissing = false, onStickerStyleChange, onTitleChange, onSubtitleChange, onFontScaleChange, ghostAlternative, editor, listSearch, footer,
+    products, settings, employeeName, onEmployeeNameChange, employeeInputRef, employeeMissing = false, onStickerStyleChange, onTitleChange, onSubtitleChange, onFontScaleChange, onStrikeOldPriceChange, ghostAlternative, editor, listSearch, footer,
 }) => {
     const id = useId();
     const employeeEmpty = !employeeName.trim();
@@ -257,8 +260,16 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
                         <span className="text-xs font-semibold text-slate-600">Mã QR</span>
                         <Input id={`${id}-code`} value={editor.code} onChange={(e) => editor.onCode(e.target.value.trim())} placeholder="Mã sản phẩm" />
                     </label>
-                    <label className="flex flex-col gap-0.5" htmlFor={`${id}-old`}>
-                        <span className="text-xs font-semibold text-slate-600">Giá cũ</span>
+                    <div className="flex flex-col gap-0.5">
+                        <div className="flex h-4 items-center justify-between gap-1">
+                            <label className="text-xs font-semibold text-slate-600 whitespace-nowrap" htmlFor={`${id}-old`}>Giá cũ</label>
+                            {onStrikeOldPriceChange && (
+                                <div className="flex items-center gap-1.5" title="Bật tắt đường gạch ngang trên giá cũ, áp dụng cho mọi sticker và mọi kiểu">
+                                    <span className="text-[11px] text-slate-500 whitespace-nowrap">Gạch ngang</span>
+                                    <Switch size="sm" checked={settings.strikeOldPrice !== false} onChange={onStrikeOldPriceChange} label="Gạch ngang giá gốc" data-testid="tag-strike" />
+                                </div>
+                            )}
+                        </div>
                         <Input
                             id={`${id}-old`}
                             value={editor.oldPrice}
@@ -269,7 +280,7 @@ export const TagPreviewPanel: React.FC<TagPreviewPanelProps> = ({
                                 if (next !== editor.oldPrice) editor.onOldPrice(next);
                             }}
                         />
-                    </label>
+                    </div>
                     <label className="flex flex-col gap-0.5" htmlFor={`${id}-new`}>
                         <span className="text-xs font-semibold text-slate-600">Giá mới (nghìn đồng)</span>
                         <div className="relative">
