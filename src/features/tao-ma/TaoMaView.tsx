@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/shared/ui/Button';
 import { ConfirmDialog } from '../../components/shared/ui/ConfirmDialog';
 import { Modal } from '../../components/shared/ui/Modal';
@@ -115,9 +115,14 @@ const cellIndexOf = (target: EventTarget | null): number | null => {
     return cell?.parentElement ? Array.prototype.indexOf.call(cell.parentElement.children, cell) as number : null;
 };
 
+/** Khung xem một mã đang chọn cao tối đa chừng này (px), để không đẩy mất phần còn lại */
+const FOCUS_MAX_H = 420;
+
 /**
  * Xem trước một trang A4 đúng như bản in, thu nhỏ theo khung. `focus` là ô đang rê chuột hoặc đang chọn: chỉ ô đó còn hiện mã, các
  * ô khác ẩn hết (còn viền) để máy quét không đọc nhầm mã bên cạnh khi quét thử trên màn hình.
+ * Đang chọn (bấm chuột) thì khung chỉ còn đúng ô đó, phóng to vừa khung và đứng yên một chỗ: bấm ↑ ↓ chỉ đổi nội dung, mắt không
+ * phải dò theo ô chạy lên chạy xuống trên trang.
  */
 const PagePreview: React.FC<{
     page: CodeItem[];
@@ -131,7 +136,10 @@ const PagePreview: React.FC<{
     onPick: (index: number) => void;
 }> = ({ page, orders, settings, focus, locked, onHover, onPick }) => {
     const box = useRef<HTMLDivElement>(null);
+    const inner = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(360);
+    /** Vị trí, cỡ ô đang chọn trên trang chưa thu nhỏ (px) */
+    const [cell, setCell] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
     useEffect(() => {
         const element = box.current;
         if (!element) return;
@@ -147,21 +155,21 @@ const PagePreview: React.FC<{
     const key = JSON.stringify([page.map(item => [item.title, item.content]), orders, settings]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     const html = useMemo(() => `<style>${pageCss(settings, grid)}</style>${pageHtml(page, settings, orders)}`, [key]);
-    // Đi bằng phím mũi tên: kéo ô đang chọn vào tầm nhìn (trang xem trước dài hơn khung bên phải), không để lọt dưới phần đầu
-    // Xem trước đang dính ở trên
-    useEffect(() => {
-        if (!locked || focus === null) return;
-        const cell = box.current?.querySelector('.tm-trang')?.children[focus];
-        const scroller = box.current?.closest<HTMLElement>('[data-tm-cuon]');
-        if (!cell || !scroller) return;
-        const head = scroller.querySelector('[data-tm-dau]')?.getBoundingClientRect().height ?? 0;
-        const view = scroller.getBoundingClientRect();
-        const rect = cell.getBoundingClientRect();
-        const top = view.top + head + 8;
-        const bottom = view.bottom - 8;
-        if (rect.top < top) scroller.scrollTop -= top - rect.top;
-        else if (rect.bottom > bottom) scroller.scrollTop += Math.min(rect.bottom - bottom, rect.top - top);
+    // Đo ô đang chọn (offset không tính phép thu phóng nên đo được cả khi đang phóng to)
+    useLayoutEffect(() => {
+        const element = locked && focus !== null ? inner.current?.querySelector<HTMLElement>('.tm-trang')?.children[focus] : null;
+        if (!(element instanceof HTMLElement)) { setCell(null); return; }
+        setCell(current => {
+            const next = { x: element.offsetLeft, y: element.offsetTop, w: element.offsetWidth, h: element.offsetHeight };
+            return current && current.x === next.x && current.y === next.y && current.w === next.w && current.h === next.h ? current : next;
+        });
     }, [locked, focus, html]);
+    // Vừa chọn thì đưa khung về đầu để ô đang chọn luôn ở cùng một chỗ
+    useEffect(() => {
+        if (locked) box.current?.closest<HTMLElement>('[data-tm-cuon]')?.scrollTo({ top: 0 });
+    }, [locked]);
+    const zoomed = locked && cell !== null;
+    const zoom = zoomed ? Math.min(width / cell.w, FOCUS_MAX_H / cell.h, 2.5) : scale;
     const nth = focus === null ? 0 : focus + 1;
     return (
         <div ref={box} className="w-full">
@@ -170,10 +178,12 @@ const PagePreview: React.FC<{
 [data-tm-xem] .tm-o:not(:nth-child(${nth})) > * { visibility: hidden; }
 [data-tm-xem] .tm-o:nth-child(${nth}) { box-shadow: 0 0 0 1.2mm ${locked ? '#0284c7' : '#7dd3fc'}; }
 [data-tm-xem] .tm-o > .tm-stt { visibility: visible; }`}`}</style>
-            <div className="mx-auto overflow-hidden rounded-[6px] bg-white shadow-[0_1px_4px_rgba(15,23,42,0.18)] ring-1 ring-slate-200"
-                style={{ width: pageWidth * scale, height: grid.pageH * MM * scale }}
+            <div data-testid="khung-xem-truoc" data-mot-ma={zoomed ? '' : undefined}
+                className={`relative mx-auto overflow-hidden rounded-[6px] bg-white ${zoomed ? 'ring-2 ring-sky-500' : 'shadow-[0_1px_4px_rgba(15,23,42,0.18)] ring-1 ring-slate-200'}`}
+                style={zoomed ? { width: cell.w * zoom, height: cell.h * zoom } : { width: pageWidth * scale, height: grid.pageH * MM * scale }}
                 // Chuột ở khe giữa hai ô thì giữ ô vừa rê, kẻo các mã hiện lại rồi ẩn đi liên tục
                 onMouseMove={event => {
+                    if (zoomed) return;
                     const index = cellIndexOf(event.target);
                     if (index !== null) onHover(index);
                 }}
@@ -182,8 +192,13 @@ const PagePreview: React.FC<{
                     const index = cellIndexOf(event.target);
                     if (index !== null) onPick(index);
                 }}>
-                <div data-testid="trang-xem-truoc" data-tm-xem="" data-chon={focus === null ? undefined : focus + 1} data-khoa={locked ? '' : undefined}
-                    style={{ width: pageWidth, transform: `scale(${scale})`, transformOrigin: 'top left' }} dangerouslySetInnerHTML={{ __html: html }} />
+                <div ref={inner} data-testid="trang-xem-truoc" data-tm-xem="" data-chon={focus === null ? undefined : focus + 1} data-khoa={locked ? '' : undefined}
+                    style={{
+                        position: 'relative',
+                        width: pageWidth,
+                        transform: zoomed ? `scale(${zoom}) translate(${-cell.x}px, ${-cell.y}px)` : `scale(${scale})`,
+                        transformOrigin: 'top left',
+                    }} dangerouslySetInnerHTML={{ __html: html }} />
             </div>
         </div>
     );
@@ -362,63 +377,53 @@ export default function TaoMaView({ active }: { active: boolean }): React.JSX.El
                     </ul>
                 </section>
 
-                <aside data-tm-cuon="" data-testid="tao-ma-khung-phai" className="flex min-h-0 flex-col gap-3 overflow-y-auto scrollbar-thin pr-1">
-                    <section className="space-y-3 rounded-card border border-slate-200 bg-white p-3">
-                        <div className="space-y-1.5">
-                            <p className="text-[12px] font-bold text-slate-600">Loại mã</p>
-                            <Segmented label="Loại mã" value={settings.kind} onChange={kind => change({ kind })}
-                                options={(['qr', 'barcode', 'both'] as const).map(kind => ({ value: kind, label: KIND_TEXT[kind] }))} />
-                            {settings.kind !== 'qr' && <p className="text-[11px] text-slate-500">Mã vạch (Code 128) chỉ nhận chữ không dấu, số và ký hiệu. Nội dung có dấu hoặc đường link dài nên dùng mã QR.</p>}
+                {/* Khung bên phải không cuộn cả khối: cài đặt và nút in đứng yên ở trên, chỉ phần xem trước cuộn bên dưới */}
+                <aside data-testid="tao-ma-khung-phai" className="flex min-h-0 flex-col gap-3">
+                    <section className="shrink-0 space-y-2.5 rounded-card border border-slate-200 bg-white p-3">
+                        <Segmented label="Loại mã" value={settings.kind} onChange={kind => change({ kind })}
+                            options={(['qr', 'barcode', 'both'] as const).map(kind => ({ value: kind, label: KIND_TEXT[kind] }))} />
+                        <div className="grid grid-cols-2 gap-2">
+                            <select value={settings.perPage} aria-label="Số mã mỗi trang" title="Số mã mỗi trang" onChange={e => { change({ perPage: Number(e.target.value) }); setPageIndex(0); }}
+                                className="h-9 w-full rounded-control border border-slate-200 bg-white px-2 text-[13px] font-semibold focus:outline-none focus:border-sky-400">
+                                {PER_PAGE_CHOICES.map(n => {
+                                    const g = gridFor(n, settings.landscape, settings.kind);
+                                    return <option key={n} value={n}>{n} mã/trang ({g.cols} × {g.rows})</option>;
+                                })}
+                            </select>
+                            <Segmented label="Khổ giấy" value={settings.landscape} onChange={landscape => change({ landscape })}
+                                options={[{ value: false, label: 'A4 dọc' }, { value: true, label: 'A4 ngang' }]} />
                         </div>
-                        <div className="grid grid-cols-2 gap-3">
-                            <label className="space-y-1.5">
-                                <span className="block text-[12px] font-bold text-slate-600">Số mã mỗi trang</span>
-                                <select value={settings.perPage} aria-label="Số mã mỗi trang" onChange={e => { change({ perPage: Number(e.target.value) }); setPageIndex(0); }}
-                                    className="h-9 w-full rounded-control border border-slate-200 bg-white px-2 text-[14px] font-semibold focus:outline-none focus:border-sky-400">
-                                    {PER_PAGE_CHOICES.map(n => {
-                                        const g = gridFor(n, settings.landscape, settings.kind);
-                                        return <option key={n} value={n}>{n} mã ({g.cols} × {g.rows})</option>;
-                                    })}
-                                </select>
-                            </label>
-                            <div className="space-y-1.5">
-                                <span className="block text-[12px] font-bold text-slate-600">Khổ giấy A4</span>
-                                <Segmented label="Khổ giấy" value={settings.landscape} onChange={landscape => change({ landscape })}
-                                    options={[{ value: false, label: 'Dọc' }, { value: true, label: 'Ngang' }]} />
+                        <div className="grid grid-cols-2 gap-2">
+                            <div className="flex items-center justify-between gap-2 rounded-control bg-slate-50 px-2.5 py-1.5">
+                                <span id="tm-nd" className="text-[13px] text-slate-700">Ghi nội dung dưới mã</span>
+                                <Switch size="sm" checked={settings.showText} onChange={showText => change({ showText })} aria-labelledby="tm-nd" />
+                            </div>
+                            <div className="flex items-center justify-between gap-2 rounded-control bg-slate-50 px-2.5 py-1.5">
+                                <span id="tm-cat" className="text-[13px] text-slate-700">Viền nét đứt để cắt</span>
+                                <Switch size="sm" checked={settings.cutLines} onChange={cutLines => change({ cutLines })} aria-labelledby="tm-cat" />
                             </div>
                         </div>
-                        <div className="flex items-center justify-between gap-3">
-                            <span id="tm-nd" className="text-[13px] text-slate-700">Ghi nội dung dưới mã</span>
-                            <Switch checked={settings.showText} onChange={showText => change({ showText })} aria-labelledby="tm-nd" />
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                            <span id="tm-cat" className="text-[13px] text-slate-700">Viền nét đứt để cắt</span>
-                            <Switch checked={settings.cutLines} onChange={cutLines => change({ cutLines })} aria-labelledby="tm-cat" />
-                        </div>
-                    </section>
-
-                    <section className="space-y-2">
                         {broken > 0 && <p role="alert" className="text-[12px] font-semibold text-rose-600">{broken} dòng lỗi (viền đỏ) sẽ không in, không xuất.</p>}
                         {dense.length > 0 && (
                             <p className="text-[12px] font-semibold text-amber-700">
                                 Mã vạch dòng {dense.join(', ')} dày quá ở cỡ {settings.perPage} mã mỗi trang, máy quét khó đọc. Chọn ít mã mỗi trang hơn hoặc dùng mã QR.
                             </p>
                         )}
-                        <Button size="lg" icon="print" className="w-full" disabled={valid.length === 0} onClick={print}>
-                            In {copies} mã{pages.length > 1 ? ` (${pages.length} trang)` : ''}
-                        </Button>
-                        <div className="grid grid-cols-2 gap-2">
-                            <Button variant="secondary" icon="exportImage" disabled={valid.length === 0 || busy !== ''} onClick={() => void exportCodes()}>
+                        <div className="flex gap-2 border-t border-slate-100 pt-2.5">
+                            <Button icon="print" className="flex-1" disabled={valid.length === 0} onClick={print}>
+                                In {copies} mã{pages.length > 1 ? ` (${pages.length} trang)` : ''}
+                            </Button>
+                            <Button variant="secondary" icon="exportImage" title="Xuất mỗi mã một ảnh" disabled={valid.length === 0 || busy !== ''} onClick={() => void exportCodes()}>
                                 {busy === 'codes' ? 'Đang xuất…' : 'Ảnh từng mã'}
                             </Button>
-                            <Button variant="secondary" icon="exportImage" disabled={valid.length === 0 || busy !== ''} onClick={() => void exportPages()}>
+                            <Button variant="secondary" icon="exportImage" title="Xuất mỗi trang A4 một ảnh" disabled={valid.length === 0 || busy !== ''} onClick={() => void exportPages()}>
                                 {busy === 'pages' ? 'Đang xuất…' : 'Ảnh theo trang'}
                             </Button>
                         </div>
                     </section>
-                    {/* Cuộn khung bên phải: phần đầu Xem trước dính ở trên cùng, chỉ trang mã chạy bên dưới */}
-                    <section className="rounded-card border border-slate-200 bg-white px-3 pb-3">
-                        <div data-tm-dau="" data-testid="xem-truoc-dau" className="sticky top-0 z-10 -mx-3 space-y-2 rounded-t-card border-b border-slate-100 bg-white px-3 pb-2 pt-3">
+
+                    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-slate-200 bg-white">
+                        <div data-testid="xem-truoc-dau" className="shrink-0 space-y-2 border-b border-slate-100 px-3 pb-2 pt-3">
                             <div className="flex items-center gap-2">
                                 <p className="mr-auto text-[12px] font-bold text-slate-600">
                                     Xem trước{pages.length > 0 ? ` · trang ${shownPage + 1}/${pages.length}` : ''}
@@ -444,7 +449,7 @@ export default function TaoMaView({ active }: { active: boolean }): React.JSX.El
                                 )
                             )}
                         </div>
-                        <div className="pt-2">
+                        <div data-tm-cuon="" data-testid="xem-truoc-cuon" className="min-h-0 flex-1 overflow-y-auto scrollbar-thin p-3">
                             {pages.length > 0 ? (
                                 <PagePreview page={pages[shownPage]} orders={pages[shownPage].map(item => items.indexOf(item) + 1)} settings={settings} focus={focus} locked={pick !== null} onHover={setHovered}
                                     onPick={index => {
@@ -459,7 +464,6 @@ export default function TaoMaView({ active }: { active: boolean }): React.JSX.El
                             )}
                         </div>
                     </section>
-
                 </aside>
             </div>
 
