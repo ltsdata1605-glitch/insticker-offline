@@ -83,7 +83,8 @@ jobs:
 
   mac:
     if: github.event_name == 'push' || inputs.ban_nhap
-    runs-on: macos-latest
+    # Máy Mac Intel: tháng 12/2026 máy macOS arm64 (macos-latest) hết chỗ, job bị huỷ liên tục. Vẫn đóng gói cả arm64 và x64.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
