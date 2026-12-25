@@ -204,7 +204,8 @@ test('Tắt tự động tải: báo và chờ bấm Cập nhật ngay, tuỳ ch
   await s.close();
 
   const feed = await startFeed(NEWER);
-  s = await openApp(dirs, [], updateEnv(feed.url));
+  // Không bấm sang In sticker lúc mở: máy chậm (Mac Intel trên CI) thì màn khoá cập nhật đã hiện trước, che mất nút
+  s = await openApp(dirs, [], updateEnv(feed.url), { startScreen: true });
   ({ win } = s);
   await expect(gate(win)).toContainText(`Có bản mới ${NEWER}`, { timeout: 15_000 });
   await expect(gate(win).getByRole('button', { name: 'Dùng tiếp lần này' })).toHaveCount(0);
