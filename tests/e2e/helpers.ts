@@ -144,7 +144,12 @@ export const chooseMode = async (win: Page, name: 'Giá Sốc' | 'Giờ Vàng' |
     await win.reload();
     await bar.getByRole('button', { name, exact: true }).waitFor();
   }
-  await bar.getByRole('button', { name, exact: true }).click();
+  // Máy chậm (Mac Intel trên CI) đôi khi nuốt cú bấm lúc thanh trên cùng đang vẽ lại: bấm lại tới khi tab báo đang chọn
+  const btn = bar.getByRole('button', { name, exact: true });
+  await expect(async () => {
+    if ((await btn.getAttribute('aria-pressed')) !== 'true') await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true', { timeout: 2000 });
+  }).toPass({ timeout: 15000 });
   await win.waitForTimeout(500);
 };
 

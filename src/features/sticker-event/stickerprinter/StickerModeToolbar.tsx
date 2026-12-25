@@ -102,6 +102,7 @@ export const StickerModeToolbar: React.FC<StickerModeToolbarProps> = ({
                         size="none"
                         key={tab.id}
                         onClick={tab.onClick}
+                        aria-pressed={tab.isActive}
                         className={`flex items-center justify-center gap-2 px-4 py-2 text-base font-medium shrink-0 focus:outline-none ${idx > 0 ? 'border-l border-slate-100 dark:border-slate-700' : ''} ${getModeColorClasses(tab.color, tab.isActive)}`}
                         title={tab.label}
                     >
