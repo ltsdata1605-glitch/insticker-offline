@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 /**
- * Chức năng đang mở, chọn ở thanh bên trái: Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker hoặc File Code. Giữ tên `activeTab` và giá trị 'tools-print-sticker'
+ * Chức năng đang mở, chọn ở thanh bên trái: Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker hoặc Danh sách. Giữ tên `activeTab` và giá trị 'tools-print-sticker'
  * như bản dashboard để code sticker chép sang không phải đổi.
  */
 export type AppModule = 'tools-print-sticker' | 'tools-kiem-hang' | 'tools-nhac-viec' | 'tools-tao-ma' | 'tools-kiem-quy' | 'tools-in-nhan' | 'tools-file-code';

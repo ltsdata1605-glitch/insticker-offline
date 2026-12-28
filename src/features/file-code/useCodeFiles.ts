@@ -48,7 +48,7 @@ export const useCodeFiles = (token: string | undefined, active: boolean) => {
                 lastAt: Date.now(),
             }));
         } catch (error) {
-            console.error('[File Code] Không đọc được danh sách file', error);
+            console.error('[Danh sách] Không đọc được danh sách file', error);
             if (turn === latest.current) setState(s => ({ ...s, loading: false, error: 'Không đọc được danh sách file, thử lại sau.' }));
         } finally {
             running.current -= 1;

@@ -41,14 +41,14 @@ const sampleFiles = (): MockFile[] => [
   { id: 'f1', name: 'Kiểm kho tủ lạnh sáng 28/12', source: 'scan', ownerName: 'Nguyễn Văn An', ownerNote: 'Kho', createdAt: at, updatedAt: at + 60_000, items: [{ code: '0201133', qty: 3, at }, { code: '8934588012345', qty: 1, at: at - 60_000 }] },
 ];
 
-test('File Code: chưa ghép nối thì chỉ đường; ghép nối rồi xem file kèm người lưu, tìm, chép, xuất Excel, file xoá trên điện thoại, máy bị thu hồi', async () => {
+test('Danh sách: chưa ghép nối thì chỉ đường; ghép nối rồi xem file kèm người lưu, tìm, chép, xuất Excel, file xoá trên điện thoại, máy bị thu hồi', async () => {
   const mock = await startMock(sampleFiles());
   const dirs = newDirs();
   const s = await openApp(dirs, [], { STICKER_NHACVIEC_BASE: mock.base }, { startScreen: true });
   const { win } = s;
 
-  await rail(win).getByRole('button', { name: 'File Code' }).click();
-  await expect(win.getByRole('heading', { level: 1 })).toHaveText('File Code');
+  await rail(win).getByRole('button', { name: 'Danh sách' }).click();
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText('Danh sách');
   await expect(win.getByText('Máy chưa ghép nối với app Nhắc việc')).toBeVisible();
   await win.getByRole('button', { name: 'Mở Nhắc việc' }).click();
   await win.getByRole('button', { name: 'Cài đặt', exact: true }).click();
@@ -58,7 +58,7 @@ test('File Code: chưa ghép nối thì chỉ đường; ghép nối rồi xem f
   await win.keyboard.press('Escape');
 
   // Danh sách: tên file, người lưu, số mã
-  await rail(win).getByRole('button', { name: 'File Code' }).click();
+  await rail(win).getByRole('button', { name: 'Danh sách' }).click();
   const rows = win.getByTestId('dong-file');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(1)).toContainText('Kiểm kho tủ lạnh sáng 28/12');

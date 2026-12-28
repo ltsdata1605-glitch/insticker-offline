@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Bật tắt các tab Giá Sốc, Giờ Vàng, Sticker, Phiếu, Combo, Event của In sticker và các chức năng Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, File Code. Tab Event mặc định tắt;
+ * Bật tắt các tab Giá Sốc, Giờ Vàng, Sticker, Phiếu, Combo, Event của In sticker và các chức năng Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, Danh sách. Tab Event mặc định tắt;
  * luôn phải còn ít nhất một tab. Tắt hết các tab In sticker thì thanh bên trái chỉ còn Kiểm hàng. Bảng điều khiển mở bằng cách
  * bấm 7 lần vào logo rồi nhập mật khẩu, mặc định 12345.
  *
@@ -23,7 +23,7 @@ export const LOCKABLE_TABS: readonly { id: LockableTab; label: string }[] = [
     { id: 'nhac-viec', label: 'Nhắc việc' },
     { id: 'tao-ma', label: 'Tạo mã' },
     { id: 'in-nhan', label: 'In nhãn' },
-    { id: 'file-code', label: 'File Code' },
+    { id: 'file-code', label: 'Danh sách' },
 ];
 
 /** Các tab thuộc In sticker. Tắt hết các tab này thì ẩn In sticker khỏi thanh bên trái. */

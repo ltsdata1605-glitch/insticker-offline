@@ -128,7 +128,7 @@ const FileDetail: React.FC<{ file: CodeFile; token: string; onGone: () => void }
     );
 };
 
-/** File Code: file mã nhân viên của kho đã quét hoặc tạo trong app Nhắc việc (Tạo - Quét QR), kèm người lưu. Chỉ xem. */
+/** Danh sách: file mã nhân viên của kho đã quét hoặc tạo trong app Nhắc việc (Tạo - Quét QR), kèm người lưu. Chỉ xem. */
 export default function FileCodeView({ active }: { active: boolean }): React.JSX.Element {
     const { loaded, nhacViec } = useNhacViec();
     const { setActiveTab } = useActiveTab();

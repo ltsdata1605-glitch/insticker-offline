@@ -7,7 +7,7 @@ const file = (over: Partial<CodeFile> = {}): CodeFile => ({
   id: 'f1', name: 'Kiểm kho tủ lạnh', source: 'scan', codes: 2, qty: 5, ownerName: 'Nguyễn Văn Đạt', ownerNote: 'Kho', createdAt: 100, updatedAt: 200, ...over,
 });
 
-describe('File Code: đọc dữ liệu máy chủ', () => {
+describe('Danh sách: đọc dữ liệu máy chủ', () => {
   it('đọc danh sách file kèm người lưu, bỏ dòng hỏng, thiếu người lưu thì ghi Không rõ', () => {
     const page = parseFilePage({ files: [file(), null, { name: 'thiếu mã file' }, { id: 'f2', source: 'gen' }], limit: 200, now: 999 });
     expect(page?.now).toBe(999);
@@ -27,7 +27,7 @@ describe('File Code: đọc dữ liệu máy chủ', () => {
   });
 });
 
-describe('File Code: ghép và tìm', () => {
+describe('Danh sách: ghép và tìm', () => {
   it('file vừa đổi thay bản cũ và lên đầu, không quá số file tối đa', () => {
     const merged = mergeFiles([file({ id: 'a', updatedAt: 30 }), file({ id: 'b', updatedAt: 20 })], [file({ id: 'b', updatedAt: 40, qty: 9 }), file({ id: 'c', updatedAt: 35 })], 2);
     expect(merged.map(f => [f.id, f.qty])).toEqual([['b', 9], ['c', 5]]);
@@ -43,7 +43,7 @@ describe('File Code: ghép và tìm', () => {
   });
 });
 
-describe('File Code: chép và xuất', () => {
+describe('Danh sách: chép và xuất', () => {
   const items = [{ code: '0012', qty: 3, at: 5 }, { code: 'SP-1', qty: 1, at: 0 }];
   it('chép mỗi dòng một mã; Excel hai cột, mã để dạng chữ', () => {
     expect(codesText(items)).toBe('0012\nSP-1');
@@ -53,7 +53,7 @@ describe('File Code: chép và xuất', () => {
 
   it('báo lỗi theo cách người dùng xử lý được', () => {
     expect(failText(401, 'unauthorized')).toContain('Ghép nối lại');
-    expect(failText(404, 'not-found')).toContain('chưa có tính năng File Code');
+    expect(failText(404, 'not-found')).toContain('chưa có tính năng Danh sách');
     expect(failText(0, 'Không kết nối được')).toBe('Không kết nối được');
   });
 });

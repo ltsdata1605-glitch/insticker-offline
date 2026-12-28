@@ -59,7 +59,7 @@ const MODULE_HEADER: Record<AppModule, { first: string; second: string; icon: Ic
   'tools-tao-ma': { first: 'Tạo', second: 'mã', icon: 'qrCode' },
   'tools-kiem-quy': { first: 'Kiểm', second: 'quỹ', icon: 'cash' },
   'tools-in-nhan': { first: 'In', second: 'nhãn', icon: 'tag' },
-  'tools-file-code': { first: 'File', second: 'Code', icon: 'fileScan' },
+  'tools-file-code': { first: 'Danh', second: 'sách', icon: 'fileScan' },
 };
 
 /** Thanh bên trái kèm số việc quá hạn của Nhắc việc */
@@ -68,7 +68,7 @@ const Rail: React.FC<{ items: readonly RailItem[]; current: AppModule; onSelect:
   return <ModuleRail {...props} badges={{ 'tools-nhac-viec': badge }} />;
 };
 
-/** Khung app: thanh trên cùng, thanh chức năng bên trái (Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, File Code) và màn của chức năng đang mở. */
+/** Khung app: thanh trên cùng, thanh chức năng bên trái (Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Danh sách) và màn của chức năng đang mở. */
 export default function App(): React.JSX.Element {
   return (
     <ActiveTabProvider>

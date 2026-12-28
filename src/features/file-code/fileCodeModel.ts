@@ -3,7 +3,7 @@
  * Thuần dữ liệu, không đụng giao diện hay mạng, để kiểm thử được.
  */
 
-/** Đang mở màn File Code thì hỏi file mới mỗi phút */
+/** Đang mở màn Danh sách thì hỏi file mới mỗi phút */
 export const FILE_CODE_SYNC_EVERY = 60_000;
 /** Giờ lưu lấy theo đồng hồ điện thoại nên có thể lệch: mỗi lần hỏi file mới thì lùi lại khoảng này để không sót */
 export const FILE_CODE_OVERLAP_MS = 15 * 60_000;
@@ -111,6 +111,6 @@ export const excelFileName = (file: CodeFile): string => {
 /** Lý do không đọc được file, nói theo cách người dùng xử lý được */
 export const failText = (status: number, message: string): string => {
     if (status === 401) return 'Máy đã bị thu hồi trong app Nhắc việc. Ghép nối lại bằng mã mới.';
-    if (status === 404) return 'App Nhắc việc trên máy chủ chưa có tính năng File Code. Báo người quản trị cập nhật máy chủ.';
+    if (status === 404) return 'App Nhắc việc trên máy chủ chưa có tính năng Danh sách. Báo người quản trị cập nhật máy chủ.';
     return message;
 };

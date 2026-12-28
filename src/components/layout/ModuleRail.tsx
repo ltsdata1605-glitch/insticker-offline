@@ -17,7 +17,7 @@ export const RAIL_ITEMS: readonly RailItem[] = [
     { id: 'tools-tao-ma', label: 'Tạo mã', icon: 'qrCode' },
     { id: 'tools-in-nhan', label: 'In nhãn', icon: 'tag' },
     { id: 'tools-print-sticker', label: 'In sticker', icon: 'print' },
-    { id: 'tools-file-code', label: 'File Code', icon: 'fileScan' },
+    { id: 'tools-file-code', label: 'Danh sách', icon: 'fileScan' },
 ];
 
 /** Thanh chức năng bên trái, nằm ngay dưới logo. Chỉ hiện khi có từ hai chức năng đang bật. */
