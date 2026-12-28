@@ -28,11 +28,11 @@ const clickInPopup = async (popup: Page, name: string | RegExp) => {
   await expect.poll(() => popup.isClosed()).toBe(true);
 };
 
-test('Mở app là vào Nhắc việc; thanh bên trái xếp Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker; tải lại trang vẫn ở chức năng đang mở', async () => {
+test('Mở app là vào Nhắc việc; thanh bên trái xếp Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, File Code; tải lại trang vẫn ở chức năng đang mở', async () => {
   const dirs = newDirs();
   let s = await openApp(dirs, [], {}, { startScreen: true });
   let { win } = s;
-  await expect(rail(win).getByRole('button')).toHaveText(['Nhắc việc', 'Kiểm quỹ', 'Kiểm hàng', 'Tạo mã', 'In nhãn', 'In sticker']);
+  await expect(rail(win).getByRole('button')).toHaveText(['Nhắc việc', 'Kiểm quỹ', 'Kiểm hàng', 'Tạo mã', 'In nhãn', 'In sticker', 'File Code']);
   await expect(rail(win).getByRole('button', { name: 'Nhắc việc' })).toHaveAttribute('aria-current', 'page');
   await expect(win.getByRole('heading', { level: 1 })).toHaveText('Nhắc việc');
   // Tải lại trang thì vẫn ở chức năng đang mở; tắt rồi mở lại app thì về Nhắc việc

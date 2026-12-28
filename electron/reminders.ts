@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { VolumeBoost } from './volume';
 import type { BackgroundSettings, ReminderAction, ReminderPopupData } from './contract';
-import { fetchNhacViecTasks, pairNhacViec, reportNhacViecDone } from './nhacViecApp';
+import { fetchNhacViecFile, fetchNhacViecFiles, fetchNhacViecTasks, pairNhacViec, reportNhacViecDone } from './nhacViecApp';
 
 interface HostOptions {
   origin: string;
@@ -406,6 +406,14 @@ export class ReminderHost {
     ipcMain.handle('nhacviec:done', (event, token: string, body: { id: string; by: string; at: number }) => {
       this.assertMain(event);
       return reportNhacViecDone(String(token), { id: String(body?.id ?? ''), by: String(body?.by ?? '').slice(0, 60), at: Number(body?.at) || Date.now() }, this.options.isTest);
+    });
+    ipcMain.handle('nhacviec:files', (event, token: string, since?: number) => {
+      this.assertMain(event);
+      return fetchNhacViecFiles(String(token), Number(since) > 0 ? Number(since) : undefined, this.options.isTest);
+    });
+    ipcMain.handle('nhacviec:file', (event, token: string, id: string) => {
+      this.assertMain(event);
+      return fetchNhacViecFile(String(token), String(id ?? '').slice(0, 60), this.options.isTest);
     });
 
     const recheck = () => this.options.getMainWindow()?.webContents.send('reminder:recheck');

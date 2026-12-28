@@ -1,7 +1,8 @@
 import { session } from 'electron';
 
 /**
- * Cầu nối với app Nhắc việc (máy chủ Firebase): ghép nối máy bằng mã của quản lý, lấy việc được giao cho kho và báo đã xong.
+ * Cầu nối với app Nhắc việc (máy chủ Firebase): ghép nối máy bằng mã của quản lý, lấy việc được giao cho kho, báo đã xong
+ * và đọc các file mã nhân viên của kho đã lưu (Tạo - Quét QR).
  * Chỉ đi tới đúng địa chỉ HTTPS của hàm toolsApi, qua phiên mạng riêng trong main process (giao diện vẫn bị chặn mạng).
  * Bài kiểm thử đặt STICKER_NHACVIEC_BASE (http://127.0.0.1:...) để không ra mạng.
  */
@@ -69,3 +70,11 @@ export const fetchNhacViecTasks = (token: string, isTest: boolean) => call('GET'
 /** Báo máy đã xong một việc */
 export const reportNhacViecDone = (token: string, body: { id: string; by: string; at: number }, isTest: boolean) =>
   call('POST', '/done', isTest, { token, body });
+
+/** Các file mã mới nhất của kho (tên, số mã, người lưu). Có `since` thì chỉ lấy file đổi từ lúc đó (giờ máy chủ, ms) */
+export const fetchNhacViecFiles = (token: string, since: number | undefined, isTest: boolean) =>
+  call('GET', since ? `/files?since=${Math.floor(since)}` : '/files', isTest, { token });
+
+/** Một file mã kèm đầy đủ các mã */
+export const fetchNhacViecFile = (token: string, id: string, isTest: boolean) =>
+  call('GET', `/file?id=${encodeURIComponent(id)}`, isTest, { token });

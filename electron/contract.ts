@@ -208,5 +208,9 @@ export interface DesktopApi {
     nhacViecTasks(token: string): Promise<NhacViecCallResult>;
     /** App Nhắc việc: báo máy đã xong một việc */
     nhacViecDone(token: string, body: { id: string; by: string; at: number }): Promise<NhacViecCallResult>;
+    /** App Nhắc việc: các file mã của kho (data: { files, limit, now }); có `since` thì chỉ file đổi từ lúc đó */
+    nhacViecFiles(token: string, since?: number): Promise<NhacViecCallResult>;
+    /** App Nhắc việc: một file mã kèm các mã (data: { file }) */
+    nhacViecFile(token: string, id: string): Promise<NhacViecCallResult>;
   };
 }

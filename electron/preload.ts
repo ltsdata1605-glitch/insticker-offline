@@ -57,6 +57,8 @@ const api: DesktopApi = {
     nhacViecPair: (code, deviceName) => ipcRenderer.invoke('nhacviec:pair', code, deviceName),
     nhacViecTasks: (token) => ipcRenderer.invoke('nhacviec:tasks', token),
     nhacViecDone: (token, body) => ipcRenderer.invoke('nhacviec:done', token, body),
+    nhacViecFiles: (token, since) => ipcRenderer.invoke('nhacviec:files', token, since),
+    nhacViecFile: (token, id) => ipcRenderer.invoke('nhacviec:file', token, id),
   },
 };
 

@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng Tools
 
-Tools (trước đây tên In Sticker) gồm các chức năng In Sticker, Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn. Từ bản 1.6.0 app đổi tên và icon (hộp đồ nghề); máy đã cài tự cập nhật, dữ liệu giữ nguyên.
+Tools (trước đây tên In Sticker) gồm các chức năng In Sticker, Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, File Code. Từ bản 1.6.0 app đổi tên và icon (hộp đồ nghề); máy đã cài tự cập nhật, dữ liệu giữ nguyên.
 
 Dùng và in không cần mạng, không cần đăng nhập. App chỉ vào mạng để kiểm tra và tải bản cập nhật. Dữ liệu nằm trên từng máy.
 
@@ -12,7 +12,7 @@ Dùng và in không cần mạng, không cần đăng nhập. App chỉ vào m�
 
 ## Năm chức năng
 
-Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nhắc việc** (nhắc việc có chuông, checklist và báo cáo), **Kiểm quỹ** (đếm tiền theo mệnh giá, đối chiếu sổ, lưu lịch sử), **Kiểm hàng** (đối chiếu hàng nhận với file phiếu chuyển kho), **Tạo mã** (mã QR, mã vạch có tiêu đề, in nhiều mã trên một trang), **In nhãn** (tem Tomy A5 tròn 117, vuông 105) và **In sticker** (sáu chế độ bên dưới). Mở app là vào **Nhắc việc**. Tiêu đề và icon trên thanh trên cùng đổi theo chức năng đang mở. Chuyển qua lại không mất việc đang làm dở ở chức năng kia. Số đỏ trên biểu tượng Nhắc việc là số việc đang quá hạn.
+Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nhắc việc** (nhắc việc có chuông, checklist và báo cáo), **Kiểm quỹ** (đếm tiền theo mệnh giá, đối chiếu sổ, lưu lịch sử), **Kiểm hàng** (đối chiếu hàng nhận với file phiếu chuyển kho), **Tạo mã** (mã QR, mã vạch có tiêu đề, in nhiều mã trên một trang), **In nhãn** (tem Tomy A5 tròn 117, vuông 105) **In sticker** (sáu chế độ bên dưới) và **File Code** (file mã nhân viên quét, tạo trên điện thoại). Mở app là vào **Nhắc việc**. Tiêu đề và icon trên thanh trên cùng đổi theo chức năng đang mở. Chuyển qua lại không mất việc đang làm dở ở chức năng kia. Số đỏ trên biểu tượng Nhắc việc là số việc đang quá hạn.
 
 ## Sáu chế độ
 
@@ -294,6 +294,17 @@ Tạo mã QR, mã vạch từ nội dung bất kỳ (mã sản phẩm, đường
 7. **Ảnh từng mã:** mỗi mã một ảnh PNG (tiêu đề, mã, nội dung), tên file theo số dòng và tiêu đề. **Ảnh theo trang:** mỗi trang A4 một ảnh, giống bản in. Ảnh lưu vào thư mục Tải về.
 
 Danh sách mã và cách in được giữ lại khi đóng app, và có trong file sao lưu. **Xoá hết** để làm danh sách mới.
+
+## File Code
+
+Xem các file mã nhân viên của kho đã quét hoặc đã tạo trên điện thoại, trong app Nhắc việc › **Tạo - Quét QR**. Cần mạng, và máy phải ghép nối với app Nhắc việc một lần: vào **Nhắc việc** › **Cài đặt**, nhập mã ghép nối do quản lý tạo.
+
+1. **Danh sách bên trái:** mỗi file có tên, **người lưu** (họ tên, bộ phận hoặc hãng), quét hay tạo mã, số mã, tổng số lượng và giờ sửa gần nhất. File mới nhất ở trên, tối đa 200 file. Ô tìm nhận tên file hoặc tên người lưu, không cần gõ dấu.
+2. **Bấm vào file** để xem người lưu, giờ lưu và từng mã kèm số lượng.
+3. **Chép mã:** chép mọi mã, mỗi dòng một mã; dán được vào **Tạo mã** › **Nhập nhiều dòng** để in. **Xuất Excel:** hai cột CODE, SỐ LƯỢNG, lưu vào thư mục Tải về.
+4. Đang mở màn này thì file mới tự hiện sau khoảng 1 phút; bấm **Làm mới** để lấy ngay. File xoá trên điện thoại thì mất khỏi danh sách sau khi Làm mới.
+
+Trên app Tools chỉ xem, không sửa hay xoá được file. File không lưu xuống máy và không có trong file sao lưu.
 
 ## In nhãn (Tomy A5)
 
