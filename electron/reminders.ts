@@ -161,11 +161,11 @@ export class ReminderHost {
     try {
       const image = nativeImage.createFromPath(this.options.trayIconPath);
       this.tray = new Tray(image.isEmpty() ? nativeImage.createEmpty() : image);
-      this.tray.setToolTip('Tools: đang chạy để nhắc việc');
+      this.tray.setToolTip('Tools: đang chạy để nhắc việc và nhận bản in');
       this.tray.setContextMenu(Menu.buildFromTemplate([
         { label: 'Mở Tools', click: () => this.options.showMainWindow() },
         { type: 'separator' },
-        { label: 'Thoát hẳn (không nhắc việc nữa)', click: () => this.quit() },
+        { label: 'Thoát hẳn (ngừng nhắc việc và nhận bản in)', click: () => this.quit() },
       ]));
       this.tray.on('click', () => {
         if (process.platform !== 'darwin') this.options.showMainWindow();
@@ -186,7 +186,7 @@ export class ReminderHost {
     if (!this.settings.hiddenNoticeShown && !this.options.isTest && Notification.isSupported()) {
       new Notification({
         title: 'Tools vẫn đang chạy',
-        body: 'App chạy nền để nhắc việc đúng giờ. Muốn tắt hẳn: bấm biểu tượng Tools ở khay hệ thống, chọn Thoát hẳn.',
+        body: 'App chạy nền để nhắc việc đúng giờ và nhận bản in. Muốn tắt hẳn: bấm biểu tượng Tools ở khay hệ thống, chọn Thoát hẳn.',
       }).show();
       this.settings.hiddenNoticeShown = true;
       this.writeSettings();

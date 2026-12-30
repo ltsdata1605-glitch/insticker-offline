@@ -1,18 +1,18 @@
 # Hướng dẫn sử dụng Tools
 
-Tools (trước đây tên In Sticker) gồm các chức năng In Sticker, Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, Danh sách. Từ bản 1.6.0 app đổi tên và icon (hộp đồ nghề); máy đã cài tự cập nhật, dữ liệu giữ nguyên.
+Tools (trước đây tên In Sticker) gồm các chức năng In Sticker, Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, Trạm in, Danh sách. Từ bản 1.6.0 app đổi tên và icon (hộp đồ nghề); máy đã cài tự cập nhật, dữ liệu giữ nguyên.
 
-Dùng và in không cần mạng, không cần đăng nhập. App chỉ vào mạng để kiểm tra và tải bản cập nhật. Dữ liệu nằm trên từng máy.
+Dùng và in không cần mạng, không cần đăng nhập. App chỉ vào mạng để kiểm tra và tải bản cập nhật, và để nhận bản in khi bạn bật **Trạm in**. Dữ liệu nằm trên từng máy.
 
 ## Cài đặt
 
 **Mac (macOS Ventura trở lên):** giải nén rồi kéo `Tools.app` vào thư mục Applications (máy còn `In Sticker.app` từ bản cũ thì xoá bản cũ đi, dữ liệu không mất). Từ bản 1.7.3 chỉ còn tệp `Tools-…-mac-….zip`: Mac còn In Sticker 1.5 không tự cập nhật được nữa, cài tay bản Tools như trên. In Sticker cũ còn chạy nền mà mở Tools thì Tools tự tắt bản cũ rồi mở lên. Chọn bản đúng chip: `arm64` cho Mac M1 trở lên, `x64` cho Mac Intel. Lần đầu máy sẽ chặn vì app chưa ký số: vào System Settings > Privacy & Security, kéo xuống và bấm **Open Anyway**. Không mở app ngay trong thư mục Google Drive (hay OneDrive, iCloud): ổ đồng bộ gắn thêm dữ liệu vào bên trong app làm hỏng chữ ký, máy báo app "is damaged and can't be opened". Lưu và chia sẻ bằng tệp zip, giải nén ra máy rồi mới mở.
 
-**Windows 10/11 64-bit:** giải nén tệp zip vào một thư mục cố định rồi chạy `Tools.exe`. Nếu hiện cảnh báo SmartScreen: bấm **More info**, rồi **Run anyway**. Cập nhật bản mới bằng cách giải nén đè; dữ liệu không mất vì được lưu riêng trong hồ sơ người dùng.
+**Windows 10/11 64-bit, không cần cài đặt:** giải nén tệp `Tools-…-win-x64.zip` vào một thư mục cố định (ví dụ `D:\Tools`, không để trong `C:\Program Files`) rồi chạy `Tools.exe`. Nếu hiện cảnh báo SmartScreen: bấm **More info**, rồi **Run anyway**. Có bản mới thì app tự tải và tự thay, không phải tải lại; dữ liệu lưu riêng trong hồ sơ người dùng nên không mất. Muốn có lối tắt và mục gỡ cài đặt thì dùng tệp `.exe`, cũng tự cập nhật.
 
-## Bảy chức năng
+## Tám chức năng
 
-Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nhắc việc** (nhắc việc có chuông, checklist và báo cáo), **Kiểm quỹ** (đếm tiền theo mệnh giá, đối chiếu sổ, lưu lịch sử), **Kiểm hàng** (đối chiếu hàng nhận với file phiếu chuyển kho), **Tạo mã** (mã QR, mã vạch có tiêu đề, in nhiều mã trên một trang), **In nhãn** (tem Tomy A5 tròn 117, vuông 105), **In sticker** (sáu chế độ bên dưới) và **Danh sách** (file mã nhân viên quét, tạo trên điện thoại). Mở app là vào **Nhắc việc**. Tiêu đề và icon trên thanh trên cùng đổi theo chức năng đang mở. Chuyển qua lại không mất việc đang làm dở ở chức năng kia. Số đỏ trên biểu tượng Nhắc việc là số việc đang quá hạn.
+Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nhắc việc** (nhắc việc có chuông, checklist và báo cáo), **Kiểm quỹ** (đếm tiền theo mệnh giá, đối chiếu sổ, lưu lịch sử), **Kiểm hàng** (đối chiếu hàng nhận với file phiếu chuyển kho), **Tạo mã** (mã QR, mã vạch có tiêu đề, in nhiều mã trên một trang), **In nhãn** (tem Tomy A5 tròn 117, vuông 105), **In sticker** (sáu chế độ bên dưới), **Trạm in** (nhận và in ảnh gửi từ điện thoại) và **Danh sách** (file mã nhân viên quét, tạo trên điện thoại). Mở app là vào **Nhắc việc**. Tiêu đề và icon trên thanh trên cùng đổi theo chức năng đang mở. Chuyển qua lại không mất việc đang làm dở ở chức năng kia. Số đỏ trên biểu tượng Nhắc việc là số việc đang quá hạn.
 
 ## Sáu chế độ
 
@@ -170,7 +170,7 @@ Khi có mạng, app tự kiểm tra bản mới lúc mở và 4 giờ một lầ
 - **Tải hoặc cài bị lỗi:** có nút **Thử lại** và **Dùng tiếp lần này**, để sự cố cập nhật không chặn việc in. Lần mở sau app nhắc lại.
 - **Xem phiên bản và kiểm tra thủ công:** số phiên bản đang dùng (ví dụ **v1.1.2**) hiện ở góc phải thanh trên cùng. Bấm vào đó rồi bấm **Kiểm tra bản mới**; bảng này cũng cho biết lần kiểm tra gần nhất và cho bật tắt **Tự động tải và cài**. Tắt thì app báo có bản mới và chờ bạn bấm **Cập nhật ngay**.
 - **Trên Mac:** cần để app trong thư mục Applications, nếu không app sẽ báo cần chuyển vào đó. Sau khi cập nhật, macOS có thể hỏi lại quyền camera. Máy đã cập nhật từ In Sticker 1.5 lên (trước bản 1.7.3) thì app vẫn nằm trong `In Sticker.app` (đã là Tools bên trong); lần cập nhật kế tiếp tự đổi tên thành `Tools.app`. Mac còn In Sticker 1.5 thì từ 1.7.3 phải cài tay bản Tools.
-- **Trên Windows:** chỉ bản cài bằng file `.exe` mới tự cập nhật. Bản giải nén từ file zip phải tải bộ cài về.
+- **Trên Windows:** cả bản giải nén từ file zip lẫn bản cài bằng file `.exe` đều tự cập nhật (bản giải nén: từ bản 1.14.0; máy đang dùng bản giải nén cũ hơn thì giải nén đè bản mới một lần này). Bản giải nén chỉ thay tệp của app, tệp khác bạn để chung thư mục còn nguyên; thay không được thì app giữ bản cũ và mở lại. App báo không ghi được vào thư mục thì chuyển cả thư mục Tools ra chỗ khác, ví dụ ổ D.
 
 ## Chuyển dữ liệu sang máy khác
 
@@ -257,7 +257,7 @@ Nút máy ảnh cạnh nút Xong mở khung ghi chú, **Chụp ảnh** hoặc **
 
 ### Chạy nền
 
-Đóng cửa sổ thì app **vẫn chạy nền** để nhắc việc; biểu tượng Tools (hộp đồ nghề) nằm ở khay hệ thống (góc phải thanh tác vụ trên Windows, thanh menu trên Mac). Muốn tắt hẳn: bấm biểu tượng đó, chọn **Thoát hẳn**. Trong **Cài đặt** của Nhắc việc:
+Đóng cửa sổ thì app **vẫn chạy nền** để nhắc việc và nhận bản in; biểu tượng Tools (hộp đồ nghề) nằm ở khay hệ thống (góc phải thanh tác vụ trên Windows, thanh menu trên Mac). Muốn tắt hẳn: bấm biểu tượng đó, chọn **Thoát hẳn**. Trong **Cài đặt** của Nhắc việc:
 
 - **Chạy nền khi đóng cửa sổ** (bật sẵn).
 - **Khởi động cùng máy** (bản đã cài, bật sẵn từ lần mở đầu tiên): bật máy là app tự chạy nền. Dưới công tắc ghi máy đã nhận chưa. Mac báo "đang chờ cho phép" thì bấm **Mở Mục đăng nhập** và bật Tools; Windows báo "đang tắt" thì bấm **Mở Ứng dụng khởi động** và bật Tools.
@@ -294,6 +294,37 @@ Tạo mã QR, mã vạch từ nội dung bất kỳ (mã sản phẩm, đường
 7. **Ảnh từng mã:** mỗi mã một ảnh PNG (tiêu đề, mã, nội dung), tên file theo số dòng và tiêu đề. **Ảnh theo trang:** mỗi trang A4 một ảnh, giống bản in. Ảnh lưu vào thư mục Tải về.
 
 Danh sách mã và cách in được giữ lại khi đóng app, và có trong file sao lưu. **Xoá hết** để làm danh sách mới.
+
+## Trạm in
+
+Máy này nhận ảnh gửi từ app PhotoGif 910 trên điện thoại rồi tự in ra, không cần mở trình duyệt hay cài thêm app Trạm in.
+
+### Bật trạm
+
+1. Mở **Trạm in**, nhập **mã nhân viên** (mã đang dùng trong app trên điện thoại) rồi bấm **Bắt đầu nhận bản in**. Chưa nhập mã thì app không kết nối đi đâu.
+2. Chọn **Máy in** và **khổ giấy đang có trong khay** (A4, 10 × 15, 13 × 18, A5, A6). App chỉ in ra đúng máy đã chọn, kể cả khi máy tính đổi máy in mặc định.
+3. Bấm **In thử một tờ** để kiểm tra khổ giấy và mực. Vạch trên tờ in phải dài đúng số cm ghi trên tờ.
+
+Mỗi mã chỉ nên mở trạm ở một máy có máy in. Đang dùng app Trạm in cũ hoặc trang trạm in trên trình duyệt thì tắt đi.
+
+### Danh sách đợi in
+
+- Bản đúng khổ giấy trong khay thì **luôn tự in** theo thứ tự gửi, không phải bấm gì. Bản khác khổ nằm chờ, app báo cần giấy gì; thay giấy rồi chọn lại khổ trong khay thì app in tiếp.
+- **Nhận nhanh:** ảnh được tải sẵn trong lúc điện thoại đang gửi, nên bấm In trên điện thoại là máy in chạy gần như ngay. Chưa bấm In thì app không in và không hiện bản đó.
+- Mỗi bản có nút **Xem** (xem trước từng tờ), **In** (in ngay, không chờ tới lượt), đưa lên đầu và xoá. **In tất cả** in lại ngay các bản đúng khổ bị lỗi mà không chờ app tự thử lại.
+- Số đỏ trên biểu tượng Trạm in là số bản đang chờ.
+- **Đã gửi máy in:** giữ 12 giờ để in lại, không phải gửi lại từ điện thoại.
+
+### Loại giấy và chất lượng (Windows)
+
+Chọn **Loại giấy** và **Chất lượng** ngay trong app; mỗi khổ giấy nhớ riêng, nạp lại trước mỗi lần in nên người khác đổi cài đặt máy in cũng không ảnh hưởng. Lần đầu app đặt sẵn chất lượng cao nhất. Cần chỉnh thêm (in không viền...) thì mở bảng cài đặt của hãng ngay từ đó. Trên Mac, app in theo cài đặt máy in của macOS.
+
+### Khi có sự cố
+
+- **Mất mạng, tắt máy:** bản in vẫn nằm trên máy chủ, có mạng hoặc mở app lại là in tiếp.
+- **Máy in lỗi:** bản in nằm lại trong danh sách kèm lý do, app tự thử lại mỗi phút.
+- **Chưa chắc đã in xong** (máy in treo, app tắt giữa chừng): app không tự in lại để khỏi tốn giấy ảnh. Xem ở **Đã gửi máy in**, thiếu thì bấm **In lại**.
+- Đóng cửa sổ thì trạm vẫn nhận bản in. **Thoát hẳn** thì ngừng nhận.
 
 ## Danh sách
 

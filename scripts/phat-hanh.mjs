@@ -35,6 +35,10 @@ const winFiles = [
   `${prefix}-${version}-win-x64.exe`, `${prefix}-${version}-win-x64.exe.blockmap`,
   `${prefix}-${version}-win-x64.zip`, 'latest.yml',
 ].map((name) => path.join(winDir, name));
+// Bản Windows giải nén từ zip tự cập nhật bằng tệp zip ghi trong latest.yml (CI thêm bằng scripts/them-zip-win.mjs)
+if (!fs.readFileSync(path.join(winDir, 'latest.yml'), 'utf8').includes(`url: ${prefix}-${version}-win-x64.zip`)) {
+  throw new Error('latest.yml chưa có tệp zip Windows: bản giải nén sẽ không tự cập nhật được. Chạy scripts/them-zip-win.mjs trước.');
+}
 const files = [...macFiles, ...winFiles];
 const missing = files.filter((file) => !fs.existsSync(file));
 if (missing.length > 0) throw new Error(`Thiếu tệp:\n${missing.join('\n')}`);

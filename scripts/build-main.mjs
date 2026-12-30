@@ -6,7 +6,7 @@ const common = {
   platform: 'node',
   target: 'node22',
   format: 'cjs',
-  external: ['electron'],
+  external: ['electron', 'original-fs', 'koffi'], // koffi là thư viện gốc, chỉ có trong bản Windows
   sourcemap: false,
   logLevel: 'warning',
 };

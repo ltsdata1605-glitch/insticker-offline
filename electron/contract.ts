@@ -97,6 +97,118 @@ export interface UpdateState {
   justUpdatedFrom?: string;
 }
 
+/** Khổ giấy đang có trong khay của trạm in */
+export type TramInPaper = 'A4' | '10x15' | '13x18' | 'A5' | 'A6';
+
+/**
+ * Nối với máy chủ trạm in. off: chưa nhập mã nhân viên hoặc chức năng đang tắt; bad-code: mã nhân viên không còn đúng, phải
+ * nhập lại.
+ */
+export type TramInLink = 'off' | 'connecting' | 'online' | 'offline' | 'bad-code';
+
+export type TramInJobStatus =
+  /** Đến lượt là in */
+  | 'waiting'
+  /** Khác khổ giấy trong khay: nằm chờ tới khi đổi giấy hoặc bấm In */
+  | 'wrong-paper'
+  | 'downloading'
+  | 'printing'
+  /** In lỗi, app tự thử lại mỗi phút */
+  | 'error'
+  /** Máy khác ở cửa hàng đang in bản này */
+  | 'other-machine';
+
+export interface TramInJob {
+  id: string;
+  /** Tên khách ghi trên điện thoại, trống thì hiện "Khách" */
+  name: string;
+  kind: string;
+  createdAt: number;
+  paper: TramInPaper | null;
+  paperLabel: string;
+  sheets: number;
+  bytes: number;
+  status: TramInJobStatus;
+  percent?: number;
+  message?: string;
+}
+
+export interface TramInDone {
+  id: string;
+  name: string;
+  kind: string;
+  at: number;
+  paperLabel: string;
+  sheets: number;
+  printer: string;
+  /** Tải và gửi máy in mất bao nhiêu giây */
+  downloadSeconds?: number;
+  printSeconds?: number;
+  /** App tắt giữa lúc in hoặc máy in không trả lời: chưa chắc đã ra giấy, nên không tự in lại */
+  interrupted: boolean;
+  /** Tờ đầu tiên, để nhận ra bản cần in lại */
+  paper: [number, number];
+  border: boolean;
+  firstPage: TramInPreviewImage[];
+}
+
+export interface TramInPrinter extends PrinterSummary {
+  /** Máy in ảo (PDF, WPS...): không ra giấy */
+  virtual: boolean;
+}
+
+export interface TramInState {
+  link: TramInLink;
+  hasCode: boolean;
+  tray: TramInPaper;
+  /** Tên hệ thống của máy in đã chọn, trống là chưa chọn */
+  printer: string;
+  printers: TramInPrinter[];
+  /** Vì sao chưa in được ra máy in đã chọn */
+  printerProblem?: string;
+  /** job: khổ giấy theo từng bản in; printer: theo cài đặt của máy in (để in không viền) */
+  pageSize: 'job' | 'printer';
+  queue: TramInJob[];
+  done: TramInDone[];
+  /** Đang in một bản, in lại hoặc in thử */
+  busy: boolean;
+  /** Máy này chọn được loại giấy và chất lượng trong app (Windows) */
+  qualityAvailable: boolean;
+  /** Lần in vừa rồi không nạp được loại giấy và chất lượng đã lưu */
+  qualityFailed: boolean;
+}
+
+export type TramInSettings = Partial<Pick<TramInState, 'tray' | 'printer' | 'pageSize'>>;
+
+export type TramInResult = { ok: true } | { ok: false; message: string };
+
+/** Vị trí ảnh trên tờ giấy, tính bằng phần trăm; tâm ảnh đặt ở (left, top) */
+export interface TramInPreviewImage {
+  src: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  rotated: boolean;
+}
+
+export type TramInPreview =
+  | { ok: true; paper: [number, number]; border: boolean; pages: TramInPreviewImage[][] }
+  | { ok: false; message: string };
+
+/** Một lựa chọn của máy in, `id` chỉ dùng để gửi lại cho app */
+export interface TramInOption {
+  id: string;
+  label: string;
+}
+
+export type TramInQualityKind = 'media' | 'quality';
+
+/** Loại giấy và chất lượng in đang giữ cho khổ giấy trong khay */
+export type TramInQuality =
+  | { ok: true; media: TramInOption[]; mediaId: string; quality: TramInOption[]; qualityId: string }
+  | { ok: false; message: string };
+
 /** Âm thanh của nhắc việc. Trùng cấu trúc với SoundSpec bên giao diện. */
 export type ReminderSound =
   | { kind: 'preset'; preset: 'chuong' | 'coi' | 'bip' | 'chuong-cua' | 'nhac' }
@@ -178,6 +290,32 @@ export interface DesktopApi {
     setAutoDownload(enabled: boolean): Promise<void>;
     openDownloadPage(): Promise<void>;
     onStateChange(listener: (state: UpdateState) => void): () => void;
+  };
+  /** Trạm in: nhận bản in từ điện thoại (app PhotoGif 910) rồi in ra máy in của máy này */
+  tramIn: {
+    getState(): Promise<TramInState>;
+    onState(listener: (state: TramInState) => void): () => void;
+    /** Người dùng bấm vào thông báo của trạm in: mở đúng chức năng này */
+    onOpen(listener: () => void): () => void;
+    /** Chức năng bị tắt trong bảng bật tắt tab thì ngừng nhận bản in */
+    setEnabled(enabled: boolean): Promise<void>;
+    setCode(code: string): Promise<TramInResult>;
+    clearCode(): Promise<void>;
+    setSettings(settings: TramInSettings): Promise<void>;
+    refresh(): Promise<TramInResult>;
+    /** In ngay, kể cả khi khác khổ giấy trong khay */
+    print(ids: string[]): Promise<void>;
+    moveToTop(id: string): Promise<void>;
+    /** Bỏ bản đang chờ, không in. `failed` là số bản chưa xoá được trên máy chủ, app xoá tiếp khi có mạng lại. */
+    remove(ids: string[]): Promise<{ failed: number }>;
+    reprint(id: string): Promise<TramInResult>;
+    clearDone(): Promise<void>;
+    preview(id: string): Promise<TramInPreview>;
+    printTest(): Promise<TramInResult>;
+    getQuality(): Promise<TramInQuality>;
+    setQuality(kind: TramInQualityKind, optionId: string): Promise<TramInQuality>;
+    /** Mở bảng cài đặt của hãng máy in, chờ đóng rồi đọc lại */
+    openPrinterDialog(): Promise<TramInQuality>;
   };
   reminders: {
     /** Cửa sổ chính: thêm một nhắc vào bảng nhắc (mọi nhắc chung một cửa sổ, luôn nằm trên cùng) */

@@ -3,6 +3,7 @@
 // Lỗi chỉ thỉnh thoảng mới xuất hiện thì lặp nhiều vòng và giảm thời gian chờ: LAP=12 CHO_GIAY=150 npm run test:cap-nhat
 // Cập nhật từ một bản đã phát hành (tải bộ cài thật về làm bản cũ), ví dụ từ Tools 1.6.0: BAN_CU=1.6.0 npm run test:cap-nhat
 // (Windows còn thử được từ In Sticker 1.5.0. Mac thì không: từ 1.7.3 không còn bản zip tên cũ, máy Mac In Sticker 1.5.x cài tay.)
+// Windows, bản giải nén từ zip (không cài đặt): GIAI_NEN=1 npm run test:cap-nhat
 // Mac: bản cũ nằm trong thư mục "In Sticker.app" (máy đã cập nhật từ 1.5.x lên) thì lần cập nhật này đổi thành Tools.app: TEN_CU=1 npm run test:cap-nhat
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createReadStream } from 'node:fs';
@@ -35,6 +36,9 @@ const legacyFolder = isMac && !fromRelease && process.env.TEN_CU === '1';
 if (isMac && fromRelease && newer('1.6.0', fromRelease)) {
   throw new Error(`Bộ cập nhật Mac của In Sticker ${fromRelease} chỉ nhận bản zip tên cũ, mà từ 1.7.3 không còn bản này: máy đó cài tay bản Tools`);
 }
+/** Windows: bản cũ là bản giải nén từ zip, không có trình gỡ */
+const portable = process.platform === 'win32' && process.env.GIAI_NEN === '1';
+if (portable && fromRelease) throw new Error('GIAI_NEN chỉ thử từ mã nguồn hiện tại, không dùng cùng BAN_CU');
 const oldVersion = fromRelease || pkg.version;
 const newVersion = fromRelease && newer(pkg.version, fromRelease) ? pkg.version : bump(pkg.version);
 const oldName = fromRelease ? nameOf(fromRelease) : legacyFolder ? { app: 'In Sticker', prefix: 'InSticker' } : { app: pkg.productName, prefix: 'Tools' };
@@ -46,15 +50,15 @@ const finalApp = keepsOldFolder ? oldName.app : newName.app;
 const newInstallerName = `${newName.prefix}-${newVersion}-win-x64.exe`;
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'thu-cap-nhat-'));
-const dirs = { old: path.join(root, 'cu'), new: path.join(root, 'moi'), app: path.join(root, 'app'), data: path.join(root, 'du-lieu'), downloads: path.join(root, 'tai-ve') };
+const dirs = { old: path.join(root, 'cu'), new: path.join(root, 'moi'), app: path.join(root, portable ? 'Phần mềm & Tools [1]' : 'app'), data: path.join(root, 'du-lieu'), downloads: path.join(root, 'tai-ve') };
 for (const dir of [dirs.old, dirs.new]) fs.mkdirSync(dir, { recursive: true });
 
 const log = (message) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${message}`);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const exec = promisify(execFile);
 
-const pack = (output, extra = []) => {
-  const target = isMac ? ['--mac', 'zip', `--${process.arch}`] : ['--win', 'nsis', '--x64', '-c.win.signAndEditExecutable=true'];
+const pack = (output, extra = [], targets = ['nsis']) => {
+  const target = isMac ? ['--mac', 'zip', `--${process.arch}`] : ['--win', ...targets, '--x64', '-c.win.signAndEditExecutable=true'];
   execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['electron-builder', ...target, `-c.directories.output=${output}`, '--publish', 'never', ...extra], {
     stdio: ['ignore', 'ignore', 'inherit'],
     shell: process.platform === 'win32',
@@ -62,7 +66,7 @@ const pack = (output, extra = []) => {
 };
 
 // Thư mục In Sticker.app của TEN_CU dựng từ bản zip Tools (đổi tên thư mục lúc cài)
-const oldFile = isMac ? `${legacyFolder ? newName.prefix : oldName.prefix}-${oldVersion}-mac-${process.arch}.zip` : `${oldName.prefix}-${oldVersion}-win-x64.exe`;
+const oldFile = isMac ? `${legacyFolder ? newName.prefix : oldName.prefix}-${oldVersion}-mac-${process.arch}.zip` : `${oldName.prefix}-${oldVersion}-win-x64.${portable ? 'zip' : 'exe'}`;
 if (fromRelease) {
   log(`Tải bản đã phát hành ${oldVersion} (${oldName.app}), đóng gói bản mới ${newVersion} (${newName.app})`);
   const response = await fetch(`${RELEASES}/v${oldVersion}/${encodeURIComponent(oldFile)}`);
@@ -70,9 +74,11 @@ if (fromRelease) {
   fs.writeFileSync(path.join(dirs.old, oldFile), Buffer.from(await response.arrayBuffer()));
 } else {
   log(`Đóng gói bản cũ ${oldVersion} và bản mới ${newVersion}`);
-  pack(dirs.old);
+  pack(dirs.old, [], portable ? ['zip'] : ['nsis']);
 }
-pack(dirs.new, [`-c.extraMetadata.version=${newVersion}`]);
+// Như CI: tệp mô tả bản mới của Windows có cả bộ cài và tệp zip
+pack(dirs.new, [`-c.extraMetadata.version=${newVersion}`], ['nsis', 'zip']);
+if (!isMac) execFileSync(process.execPath, ['scripts/them-zip-win.mjs', dirs.new], { stdio: 'inherit' });
 
 // Máy chủ giả chỉ phục vụ tệp của bản mới
 let requests = [];
@@ -97,6 +103,8 @@ const settingsFile = path.join(dirs.data, 'cap-nhat.json');
 const updaterLog = path.join(dirs.data, 'cap-nhat.log');
 // Dữ liệu người dùng phải còn nguyên sau khi cập nhật
 const marker = path.join(dirs.data, 'du-lieu-nguoi-dung.txt');
+// Bản giải nén: tệp riêng của người dùng để chung thư mục với app cũng phải còn nguyên
+const neighbor = path.join(dirs.app, 'ảnh của tôi.txt');
 
 /** Bản app trên Mac: lấy bản đang có trong thư mục app (tên mới trước), không có thì theo tên `name` */
 const macPaths = (name = newName.app) => {
@@ -121,6 +129,12 @@ const installOld = () => {
     // Máy đã cập nhật từ In Sticker 1.5.x: app Tools nằm trong thư mục In Sticker.app
     if (legacyFolder) fs.renameSync(path.join(dirs.app, `${newName.app}.app`), path.join(dirs.app, `${oldName.app}.app`));
     return macPaths(oldName.app).exe();
+  }
+  if (portable) {
+    // tar của Windows không nhận đường dẫn có dấu nên chạy ngay trong thư mục đích
+    execFileSync(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', path.relative(dirs.app, path.join(dirs.old, oldFile))], { cwd: dirs.app });
+    fs.writeFileSync(neighbor, 'con nguyen');
+    return winPaths().exe;
   }
   const installer = path.join(dirs.old, oldFile);
   // Tham số /D của NSIS phải đứng cuối và không được có dấu ngoặc kép
@@ -185,7 +199,7 @@ const waitForReopen = async () => {
   const reopenedAt = Date.now();
   while (Date.now() - reopenedAt < 60_000) {
     await sleep(1000);
-    if (isMac) {
+    if (isMac || portable) {
       const saved = fs.existsSync(settingsFile) ? JSON.parse(fs.readFileSync(settingsFile, 'utf8')) : {};
       if (saved.lastRunVersion === newVersion) return true;
     } else {
@@ -268,6 +282,14 @@ const runRound = async (round) => {
       // Chỉ còn bản zip Tools: bộ cập nhật trước 1.7.1 (lấy tệp zip đầu tiên) và từ 1.7.1 đều tải bản này
       const zip = names.find((name) => name.endsWith('.zip')) ?? '';
       check('Tải bản zip tên Tools', zip.startsWith('Tools-'), zip);
+    }
+
+    if (portable) {
+      check('Tải tệp zip, không tải bộ cài', names.some((name) => name.endsWith('.zip')) && !names.some((name) => name.endsWith('.exe')));
+      check('Tệp khác trong thư mục app còn nguyên', fs.existsSync(neighbor) && fs.readFileSync(neighbor, 'utf8') === 'con nguyen');
+      const leftovers = () => fs.readdirSync(dirs.app).filter((name) => name.startsWith('.tools-cap-nhat'));
+      for (let waited = 0; waited < 30 && reopened && leftovers().length > 0; waited += 1) await sleep(1000);
+      check('Đã dọn bản cũ và thư mục tạm', reopened && leftovers().length === 0, leftovers().join(', '));
     }
 
     if (isMac && reopened) {

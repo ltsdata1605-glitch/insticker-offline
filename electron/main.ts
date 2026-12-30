@@ -1,13 +1,14 @@
-import { BrowserWindow, Menu, app, ipcMain, net, protocol, session, shell, systemPreferences } from 'electron';
+import { BrowserWindow, Menu, Notification, app, ipcMain, net, powerMonitor, protocol, session, shell, systemPreferences } from 'electron';
 import type { IpcMainInvokeEvent, MenuItemConstructorOptions, Session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { PrintJobRequest, PrintSendRequest, PrinterSummary, SavePdfRequest } from './contract';
+import type { PrintJobRequest, PrintSendRequest, PrinterSummary, SavePdfRequest, TramInQualityKind, TramInSettings } from './contract';
 import { PrintJobs } from './printJobs';
 import { Updater } from './updater';
 import { ReminderHost } from './reminders';
 import { stopOlderInstance } from './takeover';
+import { TramIn } from './tramIn';
 
 const SCHEME = 'app';
 const HOST = 'sticker';
@@ -29,6 +30,7 @@ app.setPath('userData', TEST_USER_DATA ?? path.join(app.getPath('appData'), DATA
 
 let mainWindow: BrowserWindow | null = null;
 let reminderHost: ReminderHost | null = null;
+let tramIn: TramIn | null = null;
 /** Lần tạo cửa sổ đầu tiên lúc app tự mở khi bật máy: chạy nền, không hiện cửa sổ */
 let startHidden = false;
 const PRINT_PARTITION = 'in-sticker-ban-in';
@@ -84,6 +86,10 @@ const handleAppRequest = async (request: Request): Promise<Response> => {
     return printJobs.respond(pathname) ?? new Response('Không tìm thấy', { status: 404 });
   }
 
+  if (pathname.startsWith('/__tram/')) {
+    return await tramIn?.respond(pathname) ?? new Response('Không tìm thấy', { status: 404 });
+  }
+
   const root = distDir();
   const file = path.normalize(path.join(root, pathname === '/' ? 'index.html' : pathname.slice(1)));
   if (!file.startsWith(root + path.sep)) return new Response('Không được phép', { status: 403 });
@@ -103,7 +109,47 @@ const assertTrustedSender = (event: IpcMainInvokeEvent): void => {
   }
 };
 
-const registerIpc = (updater: Updater): void => {
+/** Máy in treo cũng không được chặn việc cập nhật quá lâu */
+const STATION_FINISH_LIMIT_MS = 3 * 60 * 1000;
+
+const registerTramIn = (station: TramIn): void => {
+  const handle = <Args extends unknown[]>(channel: string, action: (...args: Args) => unknown): void => {
+    ipcMain.handle(`tram-in:${channel}`, (event, ...args) => {
+      assertTrustedSender(event);
+      return action(...args as Args);
+    });
+  };
+  const ids = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+  handle('get-state', () => station.getState());
+  handle('set-enabled', (enabled: unknown) => station.setEnabled(enabled === true));
+  handle('set-code', (code: unknown) => station.setCode(String(code ?? '')));
+  handle('clear-code', () => station.clearCode());
+  handle('set-settings', (settings: TramInSettings) => station.setSettings(settings ?? {}));
+  handle('refresh', () => station.refresh());
+  handle('print', (list: unknown) => station.print(ids(list)));
+  handle('move-to-top', (id: unknown) => station.moveToTop(String(id)));
+  handle('remove', (list: unknown) => station.remove(ids(list)));
+  handle('reprint', (id: unknown) => station.reprint(String(id)));
+  handle('clear-done', () => station.clearDone());
+  handle('preview', (id: unknown) => station.preview(String(id)));
+  handle('print-test', () => station.printTest());
+  handle('get-quality', () => station.getQuality());
+  handle('set-quality', (kind: TramInQualityKind, optionId: unknown) => station.setQuality(kind === 'media' ? 'media' : 'quality', String(optionId)));
+  handle('open-printer-dialog', () => station.openPrinterDialog());
+};
+
+/** Thông báo của trạm in. Bấm vào thì mở app đúng chức năng Trạm in. */
+const notifyTramIn = (title: string, body: string): void => {
+  if (TEST_USER_DATA || !Notification.isSupported()) return;
+  const notification = new Notification({ title, body, icon: path.join(distDir(), 'icon.png') });
+  notification.on('click', () => {
+    showMainWindow();
+    mainWindow?.webContents.send('tram-in:open');
+  });
+  notification.show();
+};
+
+const registerIpc = (updater: Updater, station: TramIn): void => {
   ipcMain.handle('print:create', (event, request: PrintJobRequest) => {
     assertTrustedSender(event);
     return printJobs.create(request);
@@ -142,9 +188,12 @@ const registerIpc = (updater: Updater): void => {
     assertTrustedSender(event);
     return updater.download();
   });
-  ipcMain.handle('update:install', (event) => {
+  ipcMain.handle('update:install', async (event) => {
     assertTrustedSender(event);
-    return updater.install();
+    // Đang in dở mà thoát app thì không biết tờ giấy đã ra chưa: chờ in xong bản đó rồi mới cài
+    await station.holdForUpdate(STATION_FINISH_LIMIT_MS);
+    await updater.install();
+    if (updater.getState().phase !== 'installing') station.release();
   });
   ipcMain.handle('update:continue', (event) => {
     assertTrustedSender(event);
@@ -294,9 +343,24 @@ const startApp = (): void => {
 
   const updater = new Updater((state) => mainWindow?.webContents.send('update:state', state));
   (globalThis as { __updater?: Updater }).__updater = updater;
-  registerIpc(updater);
+  const station = new TramIn({
+    origin: ORIGIN,
+    dataDir: app.getPath('userData'),
+    getPrintSession: () => printSession,
+    getMainWindow: () => mainWindow,
+    onState: (state) => mainWindow?.webContents.send('tram-in:state', state),
+    notify: notifyTramIn,
+    isTest: Boolean(TEST_USER_DATA),
+  });
+  tramIn = station;
+  (globalThis as { __tramIn?: TramIn }).__tramIn = station;
+  registerIpc(updater, station);
+  registerTramIn(station);
   buildMenu();
   createMainWindow();
+  station.start();
+  powerMonitor.on('resume', () => station.wake());
+  app.on('browser-window-focus', () => station.focus());
   void updater.start();
 
   // Bấm biểu tượng trên Dock: hiện lại cửa sổ chính, kể cả khi đang chạy nền (cửa sổ ẩn)

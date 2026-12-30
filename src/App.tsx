@@ -12,6 +12,8 @@ import TaoMaView from './features/tao-ma/TaoMaView';
 import KiemQuyView from './features/kiem-quy/KiemQuyView';
 import InNhanView from './features/in-nhan/InNhanView';
 import FileCodeView from './features/file-code/FileCodeView';
+import TramInView from './features/tram-in/TramInView';
+import { useTramIn } from './features/tram-in/tramInStore';
 import { NhacViecProvider, useNhacViec } from './features/nhac-viec/NhacViecProvider';
 import { ModuleRail, RAIL_ITEMS } from './components/layout/ModuleRail';
 import type { RailItem } from './components/layout/ModuleRail';
@@ -59,16 +61,18 @@ const MODULE_HEADER: Record<AppModule, { first: string; second: string; icon: Ic
   'tools-tao-ma': { first: 'Tạo', second: 'mã', icon: 'qrCode' },
   'tools-kiem-quy': { first: 'Kiểm', second: 'quỹ', icon: 'cash' },
   'tools-in-nhan': { first: 'In', second: 'nhãn', icon: 'tag' },
+  'tools-tram-in': { first: 'Trạm', second: 'in', icon: 'image' },
   'tools-file-code': { first: 'Danh', second: 'sách', icon: 'fileScan' },
 };
 
-/** Thanh bên trái kèm số việc quá hạn của Nhắc việc */
+/** Thanh bên trái kèm số việc quá hạn của Nhắc việc và số bản đang chờ của Trạm in */
 const Rail: React.FC<{ items: readonly RailItem[]; current: AppModule; onSelect: (id: AppModule) => void }> = props => {
   const { badge } = useNhacViec();
-  return <ModuleRail {...props} badges={{ 'tools-nhac-viec': badge }} />;
+  const waiting = useTramIn()?.queue.length ?? 0;
+  return <ModuleRail {...props} badges={{ 'tools-nhac-viec': badge, 'tools-tram-in': waiting }} />;
 };
 
-/** Khung app: thanh trên cùng, thanh chức năng bên trái (Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Danh sách) và màn của chức năng đang mở. */
+/** Khung app: thanh trên cùng, thanh chức năng bên trái (Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Trạm in, Danh sách) và màn của chức năng đang mở. */
 export default function App(): React.JSX.Element {
   return (
     <ActiveTabProvider>
@@ -91,13 +95,19 @@ function AppShell(): React.JSX.Element {
   const kiemQuyVisible = !hiddenTabs.includes('kiem-quy');
   const inNhanVisible = !hiddenTabs.includes('in-nhan');
   const fileCodeVisible = !hiddenTabs.includes('file-code');
-  const visible: Record<AppModule, boolean> = { 'tools-print-sticker': stickerVisible, 'tools-kiem-hang': kiemHangVisible, 'tools-nhac-viec': nhacViecVisible, 'tools-tao-ma': taoMaVisible, 'tools-kiem-quy': kiemQuyVisible, 'tools-in-nhan': inNhanVisible, 'tools-file-code': fileCodeVisible };
+  const tramInVisible = !hiddenTabs.includes('tram-in');
+  const visible: Record<AppModule, boolean> = { 'tools-print-sticker': stickerVisible, 'tools-kiem-hang': kiemHangVisible, 'tools-nhac-viec': nhacViecVisible, 'tools-tao-ma': taoMaVisible, 'tools-kiem-quy': kiemQuyVisible, 'tools-in-nhan': inNhanVisible, 'tools-tram-in': tramInVisible, 'tools-file-code': fileCodeVisible };
   const { activeTab, setActiveTab } = useActiveTab();
   const railItems = RAIL_ITEMS.filter(item => visible[item.id]);
   const current: AppModule = visible[activeTab] ? activeTab : railItems[0]?.id ?? 'tools-print-sticker';
   useEffect(() => {
     if (current !== activeTab) setActiveTab(current);
   }, [current, activeTab, setActiveTab]);
+  // Trạm in chạy trong main process kể cả khi chưa mở màn này; tắt chức năng thì ngừng nhận bản in
+  useEffect(() => {
+    void window.stickerDesktop.tramIn.setEnabled(tramInVisible);
+  }, [tramInVisible]);
+  useEffect(() => window.stickerDesktop.tramIn.onOpen(() => setActiveTab('tools-tram-in')), [setActiveTab]);
   // Kiểm hàng và Nhắc việc chỉ dựng màn khi mở lần đầu, sau đó giữ nguyên để không mất việc đang dở khi chuyển chức năng
   const [opened, setOpened] = useState<Set<AppModule>>(() => new Set([current]));
   useEffect(() => {
@@ -162,6 +172,13 @@ function AppShell(): React.JSX.Element {
               <ModuleLayer shown={current === 'tools-in-nhan'}>
                 <ErrorBoundary name="InNhan">
                   <InNhanView active={current === 'tools-in-nhan'} />
+                </ErrorBoundary>
+              </ModuleLayer>
+            )}
+            {tramInVisible && opened.has('tools-tram-in') && (
+              <ModuleLayer shown={current === 'tools-tram-in'}>
+                <ErrorBoundary name="TramIn">
+                  <TramInView active={current === 'tools-tram-in'} />
                 </ErrorBoundary>
               </ModuleLayer>
             )}

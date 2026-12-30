@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DesktopApi, DownloadDone, ReminderAction, ReminderPopupData, UpdateState } from './contract';
+import type { DesktopApi, DownloadDone, ReminderAction, ReminderPopupData, TramInState, UpdateState } from './contract';
 
 const api: DesktopApi = {
   print: {
@@ -28,6 +28,34 @@ const api: DesktopApi = {
       ipcRenderer.on('update:state', handler);
       return () => ipcRenderer.removeListener('update:state', handler);
     },
+  },
+  tramIn: {
+    getState: () => ipcRenderer.invoke('tram-in:get-state'),
+    onState: (listener) => {
+      const handler = (_event: unknown, state: TramInState) => listener(state);
+      ipcRenderer.on('tram-in:state', handler);
+      return () => ipcRenderer.removeListener('tram-in:state', handler);
+    },
+    onOpen: (listener) => {
+      const handler = () => listener();
+      ipcRenderer.on('tram-in:open', handler);
+      return () => ipcRenderer.removeListener('tram-in:open', handler);
+    },
+    setEnabled: (enabled) => ipcRenderer.invoke('tram-in:set-enabled', enabled),
+    setCode: (code) => ipcRenderer.invoke('tram-in:set-code', code),
+    clearCode: () => ipcRenderer.invoke('tram-in:clear-code'),
+    setSettings: (settings) => ipcRenderer.invoke('tram-in:set-settings', settings),
+    refresh: () => ipcRenderer.invoke('tram-in:refresh'),
+    print: (ids) => ipcRenderer.invoke('tram-in:print', ids),
+    moveToTop: (id) => ipcRenderer.invoke('tram-in:move-to-top', id),
+    remove: (ids) => ipcRenderer.invoke('tram-in:remove', ids),
+    reprint: (id) => ipcRenderer.invoke('tram-in:reprint', id),
+    clearDone: () => ipcRenderer.invoke('tram-in:clear-done'),
+    preview: (id) => ipcRenderer.invoke('tram-in:preview', id),
+    printTest: () => ipcRenderer.invoke('tram-in:print-test'),
+    getQuality: () => ipcRenderer.invoke('tram-in:get-quality'),
+    setQuality: (kind, optionId) => ipcRenderer.invoke('tram-in:set-quality', kind, optionId),
+    openPrinterDialog: () => ipcRenderer.invoke('tram-in:open-printer-dialog'),
   },
   reminders: {
     showPopup: (data) => ipcRenderer.invoke('reminder:show', data),

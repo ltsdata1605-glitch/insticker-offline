@@ -132,6 +132,21 @@ path: Tools-1.7.1-mac-x64.zip
   it('Windows chọn bộ cài exe', () => {
     expect(pickAsset(parseUpdateFeed(WIN_FEED), 'win32', 'x64')?.url).toBe('InSticker-1.0.1-win-x64.exe');
   });
+  it('Windows bản giải nén chọn tệp zip; máy đã cài vẫn chọn bộ cài dù tệp mô tả có thêm zip', () => {
+    const feed = parseUpdateFeed(`version: 1.14.0
+files:
+  - url: Tools-1.14.0-win-x64.exe
+    sha512: ccc==
+    size: 10
+  - url: Tools-1.14.0-win-x64.zip
+    sha512: ddd==
+    size: 20
+path: Tools-1.14.0-win-x64.exe
+`);
+    expect(pickAsset(feed, 'win32', 'x64')?.url).toBe('Tools-1.14.0-win-x64.exe');
+    expect(pickAsset(feed, 'win32', 'x64', true)?.url).toBe('Tools-1.14.0-win-x64.zip');
+    expect(pickAsset(parseUpdateFeed(WIN_FEED), 'win32', 'x64', true)).toBeNull();
+  });
   it('không có tệp phù hợp thì trả về rỗng', () => {
     expect(pickAsset(mac, 'win32', 'x64')).toBeNull();
     expect(pickAsset(mac, 'linux', 'x64')).toBeNull();

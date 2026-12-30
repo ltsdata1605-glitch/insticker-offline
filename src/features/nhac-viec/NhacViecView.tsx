@@ -16,6 +16,7 @@ import {
 } from './nhacViecModel';
 import { clockNow, useNhacViec } from './NhacViecProvider';
 import { OccDialog } from './ReminderDialogs';
+import { BackgroundSwitches } from '../../platform/BackgroundSwitches';
 import { checkTabPassword } from '../sticker-event/tabAccess';
 import { ReminderForm } from './ReminderForm';
 import { ReminderList, ReminderRow, sortedViews } from './ReminderList';
@@ -459,16 +460,6 @@ const NhacViecAppSection: React.FC = () => {
     );
 };
 
-const IS_MAC = typeof navigator !== 'undefined' && navigator.platform.toLowerCase().includes('mac');
-/** Hệ điều hành có mở app lúc bật máy thật không, và cách sửa */
-const LOGIN_STATUS: Record<NonNullable<BackgroundSettings['loginStatus']> | 'none', { ok: boolean; text: string; fix?: string } | null> = {
-    none: null,
-    ok: { ok: true, text: 'Đã đăng ký với máy: lần bật máy tới app tự chạy.' },
-    'needs-approval': { ok: false, text: 'macOS đang chờ bạn cho phép: Cài đặt hệ thống → Cài đặt chung → Mục đăng nhập, bật Tools.', fix: 'Mở Mục đăng nhập' },
-    blocked: { ok: false, text: 'Windows đang tắt app này lúc khởi động: Cài đặt → Ứng dụng → Khởi động, bật Tools.', fix: 'Mở Ứng dụng khởi động' },
-    failed: { ok: false, text: IS_MAC ? 'Chưa đăng ký được với máy. Tắt rồi bật lại công tắc này, hoặc thêm Tools trong Mục đăng nhập.' : 'Chưa đăng ký được với máy. Tắt rồi bật lại công tắc này.', fix: IS_MAC ? 'Mở Mục đăng nhập' : undefined },
-};
-
 /** Cài đặt: chạy nền để nhắc khi đóng cửa sổ, khởi động cùng máy, kiểm tra giọng đọc và loa. */
 const SettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const [settings, setSettings] = useState<BackgroundSettings | null>(null);
@@ -480,35 +471,13 @@ const SettingsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         void vietnameseVoice().then(found => setVoice(found ? found.name : null));
     }, []);
     const change = async (next: BackgroundChange) => setSettings(await window.stickerDesktop.reminders.setBackground(next));
-    const login = settings ? LOGIN_STATUS[settings.loginStatus ?? 'none'] : null;
     return (
         <Modal isOpen={true} onClose={onClose} title="Cài đặt nhắc việc" maxWidth="lg" zIndex="z-[200]">
             <div className="space-y-4">
                 <DepartmentSection />
                 <NhacViecAppSection />
                 <ul className="divide-y divide-slate-100 rounded-card border border-slate-200 bg-white">
-                    <li className="flex items-center justify-between gap-3 px-4 py-3">
-                        <span id="cd-chay-nen" className="text-[14px] text-slate-800">
-                            Chạy nền khi đóng cửa sổ
-                            <span className="block text-[12px] text-slate-500">Đóng cửa sổ thì app vẫn nhắc việc, biểu tượng nằm ở khay hệ thống. Tắt thì app chỉ nhắc khi đang mở.</span>
-                        </span>
-                        <Switch checked={settings?.runInBackground ?? true} onChange={value => void change({ runInBackground: value })} aria-labelledby="cd-chay-nen" />
-                    </li>
-                    <li className="flex items-center justify-between gap-3 px-4 py-3">
-                        <span id="cd-khoi-dong" className="text-[14px] text-slate-800">
-                            Khởi động cùng máy
-                            <span className="block text-[12px] text-slate-500">{settings?.loginItemAvailable === false ? 'Chỉ dùng được ở bản đã cài.' : 'Bật máy là app tự chạy nền để nhắc việc. Bản cài mới bật sẵn.'}</span>
-                            {settings?.openAtLogin && login && (
-                                <span data-testid="tinh-trang-khoi-dong" className={`mt-1 block text-[12px] font-semibold ${login.ok ? 'text-emerald-700' : 'text-amber-700'}`}>
-                                    {login.text}
-                                    {login.fix && (
-                                        <button type="button" onClick={() => void window.stickerDesktop.reminders.openLoginSettings()} className="ml-2 font-bold text-sky-700 underline underline-offset-2">{login.fix}</button>
-                                    )}
-                                </span>
-                            )}
-                        </span>
-                        <Switch checked={settings?.openAtLogin ?? true} disabled={settings?.loginItemAvailable === false} onChange={value => void change({ openAtLogin: value })} aria-labelledby="cd-khoi-dong" />
-                    </li>
+                    <BackgroundSwitches settings={settings} onChange={next => void change(next)} />
                     <li className="flex items-center justify-between gap-3 px-4 py-3">
                         <span id="cd-thuc" className="text-[14px] text-slate-800">
                             Giữ máy thức để nhắc đúng giờ

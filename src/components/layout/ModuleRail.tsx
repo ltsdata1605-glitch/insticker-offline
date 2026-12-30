@@ -17,10 +17,11 @@ export const RAIL_ITEMS: readonly RailItem[] = [
     { id: 'tools-tao-ma', label: 'Tạo mã', icon: 'qrCode' },
     { id: 'tools-in-nhan', label: 'In nhãn', icon: 'tag' },
     { id: 'tools-print-sticker', label: 'In sticker', icon: 'print' },
+    { id: 'tools-tram-in', label: 'Trạm in', icon: 'image' },
     { id: 'tools-file-code', label: 'Danh sách', icon: 'fileScan' },
 ];
 
-/** Thanh chức năng bên trái, nằm ngay dưới logo. Chỉ hiện khi có từ hai chức năng đang bật. */
+/** Thanh chức năng bên trái, nằm ngay dưới logo. Chỉ hiện khi có từ hai chức năng đang bật. Cửa sổ thấp thì nút nhỏ lại cho đủ chỗ. */
 export const ModuleRail: React.FC<{
     items: readonly RailItem[];
     current: AppModule;
@@ -28,7 +29,7 @@ export const ModuleRail: React.FC<{
     /** Số đỏ trên biểu tượng, ví dụ số việc quá hạn của Nhắc việc */
     badges?: Partial<Record<AppModule, number>>;
 }> = ({ items, current, onSelect, badges }) => (
-    <nav aria-label="Chức năng" className="no-print w-20 shrink-0 flex flex-col items-center gap-2 pt-4 border-r border-slate-200/60 bg-slate-50/60">
+    <nav aria-label="Chức năng" className="no-print w-20 shrink-0 min-h-0 overflow-y-auto no-scrollbar flex flex-col items-center gap-2 pt-4 [@media(max-height:780px)]:gap-0.5 [@media(max-height:780px)]:pt-2 border-r border-slate-200/60 bg-slate-50/60">
         {items.map(item => {
             const active = item.id === current;
             return (
@@ -37,10 +38,10 @@ export const ModuleRail: React.FC<{
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onSelect(item.id)}
-                    className={`group w-16 flex flex-col items-center gap-1 rounded-control py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${active ? 'text-sky-700' : 'text-slate-500 hover:text-slate-800'}`}
+                    className={`group w-16 shrink-0 flex flex-col items-center gap-1 [@media(max-height:780px)]:gap-0.5 rounded-control py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${active ? 'text-sky-700' : 'text-slate-500 hover:text-slate-800'}`}
                 >
                     <span
-                        className={`relative w-11 h-11 rounded-[12px] flex items-center justify-center transition-colors ${
+                        className={`relative w-11 h-11 [@media(max-height:780px)]:w-9 [@media(max-height:780px)]:h-9 rounded-[12px] flex items-center justify-center transition-colors ${
                             active ? 'bg-sky-600 text-white shadow-md shadow-sky-300/40' : 'bg-white border border-slate-200 group-hover:border-sky-300 group-hover:text-sky-600'
                         }`}
                     >

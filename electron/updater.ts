@@ -8,6 +8,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import type { UpdateState } from './contract';
+import { PORTABLE_WORK_DIR, canWriteAppDir, cancelSwap, portableSwapCommands, preparePortable, removeAppTree, swapStarted } from './portableUpdate';
 import { isFileBusyError, isNewerVersion, parseUpdateFeed, pickAsset, retryWhileBusy } from './updateFeed';
 import type { FeedAsset, UpdateFeed } from './updateFeed';
 
@@ -24,6 +25,8 @@ const PROGRESS_INTERVAL_MS = 200;
 const LOG_MAX_BYTES = 256 * 1024;
 const INSTALLER_BUSY_TIMEOUT_MS = 30_000;
 const INSTALLER_BUSY_RETRY_MS = 500;
+/** Máy yếu mở PowerShell có khi mất vài giây, phần mềm diệt virus còn kiểm tra script trước khi chạy */
+const SWAP_START_TIMEOUT_MS = 20_000;
 
 /**
  * App đổi tên In Sticker thành Tools ở bản 1.6.0: tên bản app trên Mac và trình gỡ trên Windows đổi theo. Nhận cả hai tên để
@@ -63,12 +66,14 @@ const toMessage = (error: unknown): string => (error instanceof Error ? error.me
  */
 const removeTree = async (target: string): Promise<void> => {
   if (process.platform === 'darwin') await run('/bin/rm', ['-rf', target]);
-  else await fs.rm(target, { recursive: true, force: true });
+  else await removeAppTree(target);
 };
 
 interface UpdateSettings {
   autoDownload: boolean;
   lastRunVersion?: string;
+  /** Bản giải nén đã thử thay lên bản này. Mở lại mà vẫn là bản cũ thì hỏi người dùng, không tự thử lại mãi. */
+  triedVersion?: string;
 }
 
 /** Địa chỉ giả chỉ dùng khi kiểm thử và chỉ nhận máy cục bộ, để không ai đổi được nguồn tải qua biến môi trường. */
@@ -89,7 +94,9 @@ export class Updater {
   private state: UpdateState;
   private feed: UpdateFeed | null = null;
   private bypassedVersion: string | null = null;
-  private prepared: { installer?: string; bundle?: string } | null = null;
+  private prepared: { installer?: string; bundle?: string; script?: string } | null = null;
+  /** Windows: bản giải nén từ file zip, không có trình gỡ cài đặt cạnh tệp chạy */
+  private portable = false;
   private busy = false;
 
   constructor(private readonly notify: (state: UpdateState) => void) {
@@ -152,6 +159,11 @@ export class Updater {
       return this.state;
     }
 
+    if (this.portable && this.settings.triedVersion === feed.version) {
+      this.setState({ phase: 'failed', version: feed.version, bypassed: false, message: 'Lần trước chưa thay được bản mới, app đã giữ lại bản cũ. Thường do phần mềm diệt virus hoặc chương trình khác đang mở tệp của app.', lastCheckedAt: Date.now() });
+      return this.state;
+    }
+
     this.setState({ phase: 'available', version: feed.version, bypassed: false, lastCheckedAt: Date.now() });
     if (this.settings.autoDownload) void this.download();
     return this.state;
@@ -161,7 +173,7 @@ export class Updater {
     if (!this.feed || this.busy) return;
     this.clearBypass();
     const version = this.feed.version;
-    const asset = pickAsset(this.feed, process.platform, process.arch);
+    const asset = pickAsset(this.feed, process.platform, process.arch, this.portable);
     if (!asset) {
       this.setState({ phase: 'failed', version, message: 'Bản mới chưa có tệp cài cho máy này.' });
       return;
@@ -192,6 +204,7 @@ export class Updater {
         return;
       }
       if (process.platform === 'darwin') await this.launchMacSwap();
+      else if (this.portable) await this.launchPortableSwap();
       else await this.launchWindowsInstaller();
       this.log('Gọi app.quit');
       app.quit();
@@ -265,7 +278,7 @@ export class Updater {
   private async loadSettings(): Promise<void> {
     try {
       const saved = JSON.parse(await fs.readFile(this.settingsPath(), 'utf8')) as Partial<UpdateSettings>;
-      this.settings = { autoDownload: saved.autoDownload !== false, lastRunVersion: saved.lastRunVersion };
+      this.settings = { autoDownload: saved.autoDownload !== false, lastRunVersion: saved.lastRunVersion, triedVersion: saved.triedVersion };
     } catch {
       // Lần đầu mở app hoặc tệp hỏng: dùng mặc định
     }
@@ -346,12 +359,25 @@ export class Updater {
   private async findInstallProblem(): Promise<string | null> {
     if (this.dryRun) return null;
     if (process.platform === 'darwin') return this.findMacProblem();
-    if (process.platform === 'win32') {
-      const files = await fs.readdir(path.dirname(app.getPath('exe'))).catch(() => [] as string[]);
-      const installed = files.some((name) => WINDOWS_UNINSTALLER.test(name));
-      return installed ? null : 'Bản giải nén từ file zip không tự cập nhật được. Hãy tải bộ cài mới và cài đặt.';
-    }
+    if (process.platform === 'win32') return this.findWindowsProblem();
     return 'Hệ điều hành này chưa hỗ trợ tự cập nhật.';
+  }
+
+  private windowsAppDir(): string {
+    return path.dirname(app.getPath('exe'));
+  }
+
+  private async isPortable(): Promise<boolean> {
+    if (process.platform !== 'win32' || !app.isPackaged) return false;
+    const files = await fs.readdir(this.windowsAppDir()).catch(() => [] as string[]);
+    return !files.some((name) => WINDOWS_UNINSTALLER.test(name));
+  }
+
+  private async findWindowsProblem(): Promise<string | null> {
+    this.portable = await this.isPortable();
+    if (!this.portable) return null;
+    if (this.feed && !pickAsset(this.feed, 'win32', process.arch, true)) return 'Bản mới chưa có tệp zip để tự thay. Hãy tải bản mới về, giải nén đè lên bản cũ.';
+    return await canWriteAppDir(this.windowsAppDir()) ? null : 'Không ghi được vào thư mục chứa app. Hãy thoát app, chuyển thư mục Tools ra chỗ khác (ví dụ ổ D) rồi mở lại.';
   }
 
   /** Bản app đang chạy (thư mục .app chứa tệp chạy), tên nào cũng được */
@@ -373,7 +399,16 @@ export class Updater {
     }
   }
 
-  private async prepareInstall(file: string, version: string): Promise<{ installer?: string; bundle?: string }> {
+  private async prepareInstall(file: string, version: string): Promise<{ installer?: string; bundle?: string; script?: string }> {
+    if (!this.dryRun && this.portable) {
+      return preparePortable({
+        zip: file,
+        appDir: this.windowsAppDir(),
+        exeName: path.basename(app.getPath('exe')),
+        version,
+        readVersion: async (asar) => JSON.parse(await fs.readFile(path.join(asar, 'package.json'), 'utf8')).version,
+      });
+    }
     if (this.dryRun || process.platform !== 'darwin') return { installer: file };
 
     // Giải nén ngay cạnh app để lúc thay bản chỉ là đổi tên, không thể dở dang giữa chừng vì khác ổ đĩa
@@ -395,9 +430,9 @@ export class Updater {
     return { bundle };
   }
 
-  private launchDetached(command: string, args: string[]): Promise<void> {
+  private launchDetached(command: string, args: string[], options: { windowsVerbatimArguments?: boolean; cwd?: string } = {}): Promise<void> {
     return new Promise((resolve, reject) => {
-      const child = spawn(command, args, { detached: true, stdio: 'ignore' });
+      const child = spawn(command, args, { detached: true, stdio: 'ignore', ...options });
       child.once('error', reject);
       child.once('spawn', () => {
         this.log(`Đã chạy ${command}, pid ${child.pid}`);
@@ -421,6 +456,22 @@ export class Updater {
     return this.launchDetached('/bin/bash', ['-c', MAC_SWAP_SCRIPT, 'in-sticker-update', String(process.pid), old, this.prepared?.bundle as string, backup, target, ...openArgs]);
   }
 
+  /** Bản giải nén: chạy script thay bản, chỉ thoát app khi script đã thật sự chạy */
+  private async launchPortableSwap(): Promise<void> {
+    const script = this.prepared?.script as string;
+    this.settings.triedVersion = this.state.version;
+    await this.saveSettings();
+    const options = { pid: process.pid, appDir: this.windowsAppDir(), exeName: path.basename(app.getPath('exe')), log: this.logPath() };
+    for (const { command, args, verbatim } of portableSwapCommands(script, options)) {
+      // Đứng ở thư mục tạm, để không giữ thư mục nào của app trong lúc thay
+      await this.launchDetached(command, args, { windowsVerbatimArguments: verbatim, cwd: app.getPath('temp') });
+      if (await swapStarted(script, SWAP_START_TIMEOUT_MS)) return;
+      this.log(`Script thay bản chưa chạy sau ${SWAP_START_TIMEOUT_MS / 1000} giây (${command})`);
+    }
+    if (!await cancelSwap(script)) return;
+    throw new Error('Windows không cho chạy phần tự thay bản. Hãy tải bản mới về, thoát app rồi giải nén đè lên bản cũ.');
+  }
+
   private async launchWindowsInstaller(): Promise<void> {
     try {
       // Giống electron-updater: cài im lặng, giữ lối tắt người dùng đã sửa, xong tự mở lại app
@@ -437,6 +488,8 @@ export class Updater {
 
   private async cleanUpAfterUpdate(): Promise<void> {
     await removeTree(this.workDir()).catch(() => undefined);
+    // Bản cũ vừa thay (và bản mới tải dở) của bản giải nén
+    if (await this.isPortable()) await removeAppTree(path.join(this.windowsAppDir(), PORTABLE_WORK_DIR)).catch(() => undefined);
     if (process.platform !== 'darwin') return;
     const bundle = this.currentMacBundle();
     if (!bundle) return;

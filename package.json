@@ -1,7 +1,7 @@
 {
   "name": "insticker-offline",
   "productName": "Tools",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Tools: In Sticker, Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, chạy offline trên macOS và Windows",
   "private": true,
   "type": "module",
@@ -70,10 +70,25 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/koffi/{doc,lib,src,vendor}/**/*",
+      "node_modules/koffi/src/**/*.{js,cjs}",
+      "!node_modules/koffi/{cnoke.cjs,*.md,*.d.ts}",
+      "!node_modules/@koromix/**/*.lib"
     ],
     "asar": true,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "npmRebuild": false,
     "mac": {
+      "files": [
+        "dist/**/*",
+        "dist-electron/**/*",
+        "package.json",
+        "!node_modules/koffi{,/**/*}",
+        "!node_modules/@koromix{,/**/*}"
+      ],
       "category": "public.app-category.business",
       "icon": "build/icon-mac.png",
       "target": [
@@ -102,5 +117,8 @@
         "url": "https://github.com/ltsdata1605-glitch/insticker-offline-releases/releases/latest/download"
       }
     ]
+  },
+  "dependencies": {
+    "koffi": "3.5.1"
   }
 }

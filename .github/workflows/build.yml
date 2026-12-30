@@ -39,11 +39,21 @@ jobs:
       # Dùng bash vì PowerShell tách -c.win.x=true thành hai tham số, electron-builder hiểu nhầm là đường dẫn tệp cấu hình.
       - shell: bash
         run: npx electron-builder --win nsis zip --x64 -c.win.signAndEditExecutable=true --publish never
+      # Bản giải nén từ zip tự cập nhật bằng tệp zip ghi trong latest.yml
+      - run: node scripts/them-zip-win.mjs release
       # Cài bản cũ rồi để app tự tải, tự cài bản mới từ máy chủ cục bộ. Bước này chỉ chạy được trên Windows thật.
       - id: cap_nhat
         name: Thử cập nhật thật
         continue-on-error: true
         shell: bash
+        run: node scripts/thu-cap-nhat.mjs
+      # Bản giải nén từ zip, không cài đặt: app tự thay các tệp của nó, tệp khác trong cùng thư mục phải còn nguyên
+      - id: giai_nen
+        name: Thử cập nhật bản giải nén từ zip
+        continue-on-error: true
+        shell: bash
+        env:
+          GIAI_NEN: 1
         run: node scripts/thu-cap-nhat.mjs
       # Máy đang chạy In Sticker 1.5.0 (bản cuối trước khi đổi tên thành Tools) phải tự cập nhật được lên bản này
       - id: doi_ten
@@ -78,7 +88,7 @@ jobs:
           retention-days: 7
           path: tests/output/
       - name: Báo đỏ nếu test lỗi
-        if: steps.e2e.outcome == 'failure' || steps.cap_nhat.outcome == 'failure' || steps.doi_ten.outcome == 'failure'
+        if: steps.e2e.outcome == 'failure' || steps.cap_nhat.outcome == 'failure' || steps.giai_nen.outcome == 'failure' || steps.doi_ten.outcome == 'failure'
         run: exit 1
 
   mac:
