@@ -143,12 +143,22 @@ const installOld = () => {
   return winPaths(oldName.app).exe;
 };
 
+/**
+ * Phiên bản ghi trong package.json của app. Phải tìm đúng tệp theo mục lục ở đầu app.asar: trong đó còn package.json của thư viện
+ * (koffi), lấy chữ "version" gặp đầu tiên là nhầm sang phiên bản của thư viện.
+ */
+const asarVersion = (file) => {
+  const data = fs.readFileSync(file);
+  const { files } = JSON.parse(data.toString('utf8', 16, 16 + data.readUInt32LE(12)));
+  const start = 8 + data.readUInt32LE(4) + Number(files['package.json'].offset);
+  return JSON.parse(data.toString('utf8', start, start + files['package.json'].size)).version;
+};
+
 const installedVersion = () => {
   if (isMac) {
     return execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleShortVersionString', macPaths().plist], { encoding: 'utf8' }).trim();
   }
-  const text = fs.readFileSync(winPaths().asar).toString('latin1');
-  return text.match(/"version":\s*"(\d+\.\d+\.\d+)"/)?.[1] ?? '';
+  return asarVersion(winPaths().asar);
 };
 
 const stopApp = () => {

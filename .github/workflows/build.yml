@@ -21,7 +21,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 45
+    # Ba lần thử cập nhật đều lỗi thì mỗi lần chờ hết 8 phút: vẫn phải kịp tới bước báo đỏ và cất kết quả
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
