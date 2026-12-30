@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DesktopApi, DownloadDone, ReminderAction, ReminderPopupData, TramInState, UpdateState } from './contract';
+import type { CauNoiState, DesktopApi, DownloadDone, ReminderAction, ReminderPopupData, TramInState, UpdateState } from './contract';
 
 const api: DesktopApi = {
   print: {
@@ -87,6 +87,15 @@ const api: DesktopApi = {
     nhacViecDone: (token, body) => ipcRenderer.invoke('nhacviec:done', token, body),
     nhacViecFiles: (token, since) => ipcRenderer.invoke('nhacviec:files', token, since),
     nhacViecFile: (token, id) => ipcRenderer.invoke('nhacviec:file', token, id),
+  },
+  cauNoi: {
+    open: () => ipcRenderer.invoke('caunoi:open'),
+    send: (command) => ipcRenderer.invoke('caunoi:send', command),
+    onState: (listener) => {
+      const handler = (_event: unknown, state: CauNoiState) => listener(state);
+      ipcRenderer.on('caunoi:state', handler);
+      return () => ipcRenderer.removeListener('caunoi:state', handler);
+    },
   },
 };
 

@@ -15,6 +15,6 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["src", "electron", "vite.config.ts", "vitest.config.ts"],
+  "include": ["src", "electron", "cau-noi-in", "vite.config.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist", "dist-electron", "release"]
 }

@@ -14,6 +14,7 @@ import InNhanView from './features/in-nhan/InNhanView';
 import FileCodeView from './features/file-code/FileCodeView';
 import TramInView from './features/tram-in/TramInView';
 import { useTramIn } from './features/tram-in/tramInStore';
+import CauNoiInView from './features/cau-noi-in/CauNoiInView';
 import { NhacViecProvider, useNhacViec } from './features/nhac-viec/NhacViecProvider';
 import { ModuleRail, RAIL_ITEMS } from './components/layout/ModuleRail';
 import type { RailItem } from './components/layout/ModuleRail';
@@ -63,6 +64,7 @@ const MODULE_HEADER: Record<AppModule, { first: string; second: string; icon: Ic
   'tools-in-nhan': { first: 'In', second: 'nhãn', icon: 'tag' },
   'tools-tram-in': { first: 'Trạm', second: 'in', icon: 'image' },
   'tools-file-code': { first: 'Danh', second: 'sách', icon: 'fileScan' },
+  'tools-cau-noi-in': { first: 'Cầu nối', second: 'in', icon: 'receipt' },
 };
 
 /** Thanh bên trái kèm số việc quá hạn của Nhắc việc và số bản đang chờ của Trạm in */
@@ -72,7 +74,7 @@ const Rail: React.FC<{ items: readonly RailItem[]; current: AppModule; onSelect:
   return <ModuleRail {...props} badges={{ 'tools-nhac-viec': badge, 'tools-tram-in': waiting }} />;
 };
 
-/** Khung app: thanh trên cùng, thanh chức năng bên trái (Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Trạm in, Danh sách) và màn của chức năng đang mở. */
+/** Khung app: thanh trên cùng, thanh chức năng bên trái (Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Trạm in, Danh sách, Cầu nối in) và màn của chức năng đang mở. */
 export default function App(): React.JSX.Element {
   return (
     <ActiveTabProvider>
@@ -96,7 +98,9 @@ function AppShell(): React.JSX.Element {
   const inNhanVisible = !hiddenTabs.includes('in-nhan');
   const fileCodeVisible = !hiddenTabs.includes('file-code');
   const tramInVisible = !hiddenTabs.includes('tram-in');
-  const visible: Record<AppModule, boolean> = { 'tools-print-sticker': stickerVisible, 'tools-kiem-hang': kiemHangVisible, 'tools-nhac-viec': nhacViecVisible, 'tools-tao-ma': taoMaVisible, 'tools-kiem-quy': kiemQuyVisible, 'tools-in-nhan': inNhanVisible, 'tools-tram-in': tramInVisible, 'tools-file-code': fileCodeVisible };
+  // Tắt tab chỉ giấu màn cài đặt: máy đã ghép nối máy in thì vẫn nhận lệnh in, muốn thôi thì bấm Ngắt kết nối
+  const cauNoiInVisible = !hiddenTabs.includes('cau-noi-in');
+  const visible: Record<AppModule, boolean> = { 'tools-print-sticker': stickerVisible, 'tools-kiem-hang': kiemHangVisible, 'tools-nhac-viec': nhacViecVisible, 'tools-tao-ma': taoMaVisible, 'tools-kiem-quy': kiemQuyVisible, 'tools-in-nhan': inNhanVisible, 'tools-tram-in': tramInVisible, 'tools-file-code': fileCodeVisible, 'tools-cau-noi-in': cauNoiInVisible };
   const { activeTab, setActiveTab } = useActiveTab();
   const railItems = RAIL_ITEMS.filter(item => visible[item.id]);
   const current: AppModule = visible[activeTab] ? activeTab : railItems[0]?.id ?? 'tools-print-sticker';
@@ -186,6 +190,13 @@ function AppShell(): React.JSX.Element {
               <ModuleLayer shown={current === 'tools-file-code'}>
                 <ErrorBoundary name="FileCode">
                   <FileCodeView active={current === 'tools-file-code'} />
+                </ErrorBoundary>
+              </ModuleLayer>
+            )}
+            {cauNoiInVisible && opened.has('tools-cau-noi-in') && (
+              <ModuleLayer shown={current === 'tools-cau-noi-in'}>
+                <ErrorBoundary name="CauNoiIn">
+                  <CauNoiInView active={current === 'tools-cau-noi-in'} />
                 </ErrorBoundary>
               </ModuleLayer>
             )}

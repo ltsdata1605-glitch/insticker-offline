@@ -270,6 +270,81 @@ export interface BackgroundSettings {
 
 export type BackgroundChange = Partial<Pick<BackgroundSettings, 'runInBackground' | 'openAtLogin' | 'keepAwake' | 'maxVolume'>>;
 
+/** Cầu nối in: máy này đang nối với máy in nào của kho */
+export interface CauNoiPairing {
+  printerId: string;
+  storeCode: string;
+  storeName: string;
+  printerName: string;
+  /** Dấu vân tay khoá, hiện cả trên điện thoại để đối chiếu đúng máy */
+  fingerprint: string;
+}
+
+export interface CauNoiLogEntry {
+  at: number;
+  /** Người in và loại phiếu. Không có nội dung phiếu */
+  by: string;
+  ok: boolean;
+  error?: string;
+}
+
+export interface CauNoiState {
+  /** off: chưa khởi động (máy chưa ghép nối máy in thì phần này không chạy, không ra mạng) */
+  phase: 'off' | 'starting' | 'unpaired' | 'pairing' | 'paired';
+  pairing: CauNoiPairing | null;
+  online: boolean;
+  printers: PrinterSummary[];
+  /** Máy in của hệ điều hành dùng để in phiếu */
+  osPrinter: string;
+  printerReady: boolean;
+  /** Dịch nội dung phiếu sang trái (âm) hoặc phải (dương), mm */
+  shiftMm: number;
+  /** Trang dài 297 mm, khớp khổ cuộn của driver Epson */
+  longPage: boolean;
+  /** Đang in phiếu: chưa cài bản mới lúc này */
+  printing: boolean;
+  testing: boolean;
+  log: CauNoiLogEntry[];
+  error: string;
+  notice: string;
+}
+
+export type CauNoiCommand =
+  | { type: 'pair'; code: string }
+  | { type: 'unpair' }
+  | { type: 'refresh' }
+  | { type: 'set-printer'; name: string }
+  | { type: 'set-calib'; shiftMm?: number; longPage?: boolean }
+  | { type: 'test-print' };
+
+/** In một phiếu ra máy in nhiệt, không hiện hộp thoại */
+export interface SlipPrintRequest {
+  html: string;
+  deviceName: string;
+  widthMm: number;
+  /**
+   * Chiều dài trang. Driver Epson TM-T82 dùng khổ cuộn 80 × 297 mm: trang ngắn hơn thì Chromium đặt phiếu vào giữa trang 297 mm và
+   * máy chỉ cắt phần trắng phía dưới, để lại khoảng trắng lớn phía trên. Đặt đúng 297 mm thì phiếu nằm sát mép trên. 0: vừa phiếu.
+   */
+  pageHeightMm: number;
+  shiftMm: number;
+}
+
+/** Cửa sổ ẩn của cầu nối in gọi main process (preload riêng, giao diện chính không có các hàm này) */
+export interface CauNoiEngineApi {
+  info(): Promise<{ appVersion: string; deviceName: string; platform: string; emulator: boolean }>;
+  listPrinters(): Promise<PrinterSummary[]>;
+  print(request: SlipPrintRequest): Promise<SlipPrintResult>;
+  postState(state: CauNoiState): void;
+  onCommand(listener: (command: CauNoiCommand) => void): void;
+  onResume(listener: () => void): void;
+}
+
+export interface SlipPrintResult {
+  ok: boolean;
+  error?: string;
+}
+
 export interface DesktopApi {
   print: {
     createJob(request: PrintJobRequest): Promise<PrintJobInfo>;
@@ -350,5 +425,12 @@ export interface DesktopApi {
     nhacViecFiles(token: string, since?: number): Promise<NhacViecCallResult>;
     /** App Nhắc việc: một file mã kèm các mã (data: { file }) */
     nhacViecFile(token: string, id: string): Promise<NhacViecCallResult>;
+  };
+  /** Cầu nối in: nhận lệnh in phiếu từ app Nhắc việc, in ra máy in nhiệt của máy này */
+  cauNoi: {
+    /** Mở màn Cầu nối in: khởi động phần chạy nền nếu chưa chạy, trả về trạng thái đang có */
+    open(): Promise<CauNoiState>;
+    send(command: CauNoiCommand): Promise<void>;
+    onState(listener: (state: CauNoiState) => void): () => void;
   };
 }

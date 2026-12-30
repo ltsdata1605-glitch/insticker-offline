@@ -19,6 +19,7 @@ export const RAIL_ITEMS: readonly RailItem[] = [
     { id: 'tools-print-sticker', label: 'In sticker', icon: 'print' },
     { id: 'tools-tram-in', label: 'Trạm in', icon: 'image' },
     { id: 'tools-file-code', label: 'Danh sách', icon: 'fileScan' },
+    { id: 'tools-cau-noi-in', label: 'Cầu nối in', icon: 'receipt' },
 ];
 
 /** Thanh chức năng bên trái, nằm ngay dưới logo. Chỉ hiện khi có từ hai chức năng đang bật. Cửa sổ thấp thì nút nhỏ lại cho đủ chỗ. */

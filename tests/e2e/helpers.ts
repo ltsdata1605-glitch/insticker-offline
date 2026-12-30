@@ -79,6 +79,14 @@ export const openStickerModule = async (win: Page) => {
   await win.waitForTimeout(300);
 };
 
+/** Cửa sổ chính. Máy đã ghép nối máy in thì cửa sổ ẩn Cầu nối in có thể mở xong trước. */
+const mainWindowOf = async (app: ElectronApplication, timeout: number): Promise<Page> => {
+  const isMain = (page: Page) => page.url().startsWith('app://sticker/');
+  await app.firstWindow({ timeout });
+  await expect.poll(() => app.windows().some(isMain), { timeout }).toBe(true);
+  return app.windows().find(isMain)!;
+};
+
 /**
  * Mở app với dữ liệu tạm. Gọi lại với cùng `dirs` để kiểm tra dữ liệu còn sau khi đóng và mở lại. App mở vào Nhắc việc; phần lớn bài
  * test làm việc với In sticker nên chuyển sang In sticker, trừ khi `startScreen` (xem đúng màn mở đầu).
@@ -90,7 +98,7 @@ export const openApp = async (dirs: Dirs = newDirs(), extraArgs: string[] = [], 
   });
   runningApps.add(app);
   // Máy đang bận có thể mở app chậm hơn hạn mặc định 30 giây
-  const win = await app.firstWindow({ timeout: 120_000 });
+  const win = await mainWindowOf(app, 120_000);
   // Phân biệt cửa sổ bị đóng với giao diện bị sập khi test lỗi vì mất trang
   await app.evaluate(({ BrowserWindow }) => {
     const log: string[] = [];

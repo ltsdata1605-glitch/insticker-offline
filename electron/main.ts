@@ -9,6 +9,7 @@ import { Updater } from './updater';
 import { ReminderHost } from './reminders';
 import { stopOlderInstance } from './takeover';
 import { TramIn } from './tramIn';
+import { PrintBridgeHost } from './cauNoi/host';
 
 const SCHEME = 'app';
 const HOST = 'sticker';
@@ -31,9 +32,13 @@ app.setPath('userData', TEST_USER_DATA ?? path.join(app.getPath('appData'), DATA
 let mainWindow: BrowserWindow | null = null;
 let reminderHost: ReminderHost | null = null;
 let tramIn: TramIn | null = null;
+/** Cầu nối in: nhận lệnh in phiếu từ app Nhắc việc, chỉ chạy khi máy này đã ghép nối máy in */
+let printBridge: PrintBridgeHost | null = null;
 /** Lần tạo cửa sổ đầu tiên lúc app tự mở khi bật máy: chạy nền, không hiện cửa sổ */
 let startHidden = false;
 const PRINT_PARTITION = 'in-sticker-ban-in';
+/** Đang in phiếu thì chờ in xong mới cài bản mới, tối đa chừng này */
+const BRIDGE_IDLE_WAIT_MS = 60_000;
 const printJobs = new PrintJobs(ORIGIN, () => mainWindow, () => session.fromPartition(PRINT_PARTITION));
 const blockedRequests: string[] = [];
 const savedDownloads = new Set<string>();
@@ -192,6 +197,7 @@ const registerIpc = (updater: Updater, station: TramIn): void => {
     assertTrustedSender(event);
     // Đang in dở mà thoát app thì không biết tờ giấy đã ra chưa: chờ in xong bản đó rồi mới cài
     await station.holdForUpdate(STATION_FINISH_LIMIT_MS);
+    await printBridge?.whenIdle(BRIDGE_IDLE_WAIT_MS);
     await updater.install();
     if (updater.getState().phase !== 'installing') station.release();
   });
@@ -273,12 +279,17 @@ const createMainWindow = (): void => {
   mainWindow.on('closed', () => {
     mainWindow = null;
     printJobs.closeAll(); // cửa sổ in ẩn không được giữ app chạy sau khi đã đóng cửa sổ chính
+    // Windows: đóng hẳn cửa sổ chính là thoát app. Mac: app còn chạy ở Dock nên vẫn nhận lệnh in tiếp.
+    if (process.platform !== 'darwin') printBridge?.stop();
   });
 
   void mainWindow.loadURL(`${ORIGIN}/`);
 };
 
-/** Chặn mọi yêu cầu ra mạng từ cả giao diện lẫn cửa sổ in. Chỉ việc cập nhật ra mạng, qua phiên riêng trong main process. */
+/**
+ * Chặn mọi yêu cầu ra mạng từ cả giao diện lẫn cửa sổ in. Chỉ việc cập nhật, app Nhắc việc và cầu nối in ra mạng, mỗi việc qua
+ * phiên riêng của nó.
+ */
 const blockNetwork = (target: Session): void => {
   target.webRequest.onBeforeRequest(
     { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
@@ -362,6 +373,17 @@ const startApp = (): void => {
   powerMonitor.on('resume', () => station.wake());
   app.on('browser-window-focus', () => station.focus());
   void updater.start();
+
+  const userData = app.getPath('userData');
+  printBridge = new PrintBridgeHost({
+    mainOrigin: ORIGIN,
+    getMainWindow: () => mainWindow,
+    engineDir: path.join(__dirname, 'cau-noi-in'),
+    preload: path.join(__dirname, 'cau-noi-in-preload.cjs'),
+    settingsFile: path.join(userData, 'cau-noi-in.json'),
+    testPrintDir: TEST_USER_DATA ? path.join(userData, 'phieu-in-thu') : undefined,
+  });
+  printBridge.register();
 
   // Bấm biểu tượng trên Dock: hiện lại cửa sổ chính, kể cả khi đang chạy nền (cửa sổ ẩn)
   app.on('activate', showMainWindow);

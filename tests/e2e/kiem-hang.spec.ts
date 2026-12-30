@@ -259,7 +259,7 @@ test('Kiểm hàng: nhập nhiều file, quét mã, IMEI, mã lạ, thừa, hoà
   await s.close();
 });
 
-test('Tắt Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, Trạm in và Danh sách thì thanh bên trái ẩn; tắt hết tab In sticker thì chỉ còn Kiểm hàng', async () => {
+test('Tắt Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, Trạm in, Danh sách và Cầu nối in thì thanh bên trái ẩn; tắt hết tab In sticker thì chỉ còn Kiểm hàng', async () => {
   const s = await openApp();
   const { win } = s;
   // Cửa sổ nhỏ nhất (như máy Mac của CI): bảng bật tắt tab cao gần hết cửa sổ, nút Đóng không được bị thanh trên che
@@ -278,6 +278,7 @@ test('Tắt Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, Tr�
   await panel.getByRole('switch', { name: 'In nhãn' }).click();
   await panel.getByRole('switch', { name: 'Trạm in' }).click();
   await panel.getByRole('switch', { name: 'Danh sách' }).click();
+  await panel.getByRole('switch', { name: 'Cầu nối in' }).click();
   await panel.getByRole('button', { name: /Đóng/ }).first().click();
   // Chỉ còn In sticker thì không cần thanh bên trái
   await expect(rail(win)).toHaveCount(0);

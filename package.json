@@ -1,7 +1,7 @@
 {
   "name": "insticker-offline",
   "productName": "Tools",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Tools: In Sticker, Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, chạy offline trên macOS và Windows",
   "private": true,
   "type": "module",
@@ -47,6 +47,7 @@
     "electron": "45.2.2",
     "electron-builder": "26.18.0",
     "esbuild": "^0.25.0",
+    "firebase": "11.10.0",
     "html-to-image": "1.11.13",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "0.577.0",

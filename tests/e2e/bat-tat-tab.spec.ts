@@ -57,6 +57,7 @@ test('Event mặc định tắt; bấm 7 lần vào logo, nhập mật khẩu đ
   await tabSwitch(win, 'In nhãn').click();
   await tabSwitch(win, 'Trạm in').click();
   await tabSwitch(win, 'Danh sách').click();
+  await tabSwitch(win, 'Cầu nối in').click();
   for (const name of ['Giờ Vàng', 'Sticker', 'Combo']) await tabSwitch(win, name).click();
   expect(await modeNames(win)).toEqual(['Phiếu']);
   await expect(tabSwitch(win, 'Phiếu')).toBeDisabled();

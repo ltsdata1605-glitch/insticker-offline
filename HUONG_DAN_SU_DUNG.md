@@ -10,9 +10,9 @@ Dùng và in không cần mạng, không cần đăng nhập. App chỉ vào m�
 
 **Windows 10/11 64-bit, không cần cài đặt:** giải nén tệp `Tools-…-win-x64.zip` vào một thư mục cố định (ví dụ `D:\Tools`, không để trong `C:\Program Files`) rồi chạy `Tools.exe`. Nếu hiện cảnh báo SmartScreen: bấm **More info**, rồi **Run anyway**. Có bản mới thì app tự tải và tự thay, không phải tải lại; dữ liệu lưu riêng trong hồ sơ người dùng nên không mất. Muốn có lối tắt và mục gỡ cài đặt thì dùng tệp `.exe`, cũng tự cập nhật.
 
-## Tám chức năng
+## Chín chức năng
 
-Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nhắc việc** (nhắc việc có chuông, checklist và báo cáo), **Kiểm quỹ** (đếm tiền theo mệnh giá, đối chiếu sổ, lưu lịch sử), **Kiểm hàng** (đối chiếu hàng nhận với file phiếu chuyển kho), **Tạo mã** (mã QR, mã vạch có tiêu đề, in nhiều mã trên một trang), **In nhãn** (tem Tomy A5 tròn 117, vuông 105), **In sticker** (sáu chế độ bên dưới), **Trạm in** (nhận và in ảnh gửi từ điện thoại) và **Danh sách** (file mã nhân viên quét, tạo trên điện thoại). Mở app là vào **Nhắc việc**. Tiêu đề và icon trên thanh trên cùng đổi theo chức năng đang mở. Chuyển qua lại không mất việc đang làm dở ở chức năng kia. Số đỏ trên biểu tượng Nhắc việc là số việc đang quá hạn.
+Thanh bên trái, ngay dưới logo, chọn chức năng theo thứ tự: **Nhắc việc** (nhắc việc có chuông, checklist và báo cáo), **Kiểm quỹ** (đếm tiền theo mệnh giá, đối chiếu sổ, lưu lịch sử), **Kiểm hàng** (đối chiếu hàng nhận với file phiếu chuyển kho), **Tạo mã** (mã QR, mã vạch có tiêu đề, in nhiều mã trên một trang), **In nhãn** (tem Tomy A5 tròn 117, vuông 105), **In sticker** (sáu chế độ bên dưới), **Trạm in** (nhận và in ảnh gửi từ điện thoại), **Danh sách** (file mã nhân viên quét, tạo trên điện thoại) và **Cầu nối in** (in phiếu từ app Nhắc việc ra máy in nhiệt). Mở app là vào **Nhắc việc**. Tiêu đề và icon trên thanh trên cùng đổi theo chức năng đang mở. Chuyển qua lại không mất việc đang làm dở ở chức năng kia. Số đỏ trên biểu tượng Nhắc việc là số việc đang quá hạn.
 
 ## Sáu chế độ
 
@@ -167,6 +167,7 @@ Khi có mạng, app tự kiểm tra bản mới lúc mở và 4 giờ một lầ
 
 - **Có bản mới:** phải cập nhật mới dùng tiếp được. App tự tải, tự cài rồi mở lại; bảng giá, danh sách và cài đặt giữ nguyên. Nếu đang mở màn in, app chờ bạn in xong mới khoá.
 - **Không có mạng:** app vẫn dùng bình thường.
+- **Máy đang làm Cầu nối in:** app in xong phiếu đang in rồi mới cài; cài xong tự mở lại và nhận lệnh in tiếp, không phải ghép nối lại.
 - **Tải hoặc cài bị lỗi:** có nút **Thử lại** và **Dùng tiếp lần này**, để sự cố cập nhật không chặn việc in. Lần mở sau app nhắc lại.
 - **Xem phiên bản và kiểm tra thủ công:** số phiên bản đang dùng (ví dụ **v1.1.2**) hiện ở góc phải thanh trên cùng. Bấm vào đó rồi bấm **Kiểm tra bản mới**; bảng này cũng cho biết lần kiểm tra gần nhất và cho bật tắt **Tự động tải và cài**. Tắt thì app báo có bản mới và chờ bạn bấm **Cập nhật ngay**.
 - **Trên Mac:** cần để app trong thư mục Applications, nếu không app sẽ báo cần chuyển vào đó. Sau khi cập nhật, macOS có thể hỏi lại quyền camera. Máy đã cập nhật từ In Sticker 1.5 lên (trước bản 1.7.3) thì app vẫn nằm trong `In Sticker.app` (đã là Tools bên trong); lần cập nhật kế tiếp tự đổi tên thành `Tools.app`. Mac còn In Sticker 1.5 thì từ 1.7.3 phải cài tay bản Tools.
@@ -336,6 +337,25 @@ Xem các file mã nhân viên của kho đã quét hoặc đã tạo trên đi�
 4. Đang mở màn này thì file mới tự hiện sau khoảng 1 phút; bấm **Làm mới** để lấy ngay. File xoá trên điện thoại thì mất khỏi danh sách sau khi Làm mới.
 
 Trên app Tools chỉ xem, không sửa hay xoá được file. File không lưu xuống máy và không có trong file sao lưu.
+
+## Cầu nối in
+
+Nhân viên bấm **In** trên điện thoại (app Nhắc việc), phiếu ra máy in nhiệt cắm vào máy này: phiếu tài khoản, kiểm quỹ, trả chậm, khai thác khách hàng, báo cáo. Thay cho app **Nhắc việc – Cầu nối in** riêng: không phải cài thêm gì, có bản mới thì Tools tự cập nhật. Cần mạng. Khác với **Trạm in** (in ảnh từ app PhotoGif 910); một máy dùng được cả hai.
+
+**Ghép nối (một lần):**
+
+1. Cắm máy in nhiệt khổ 80 mm (ví dụ Epson TM-T82), cài driver của máy in.
+2. Quản lý mở app Nhắc việc trên điện thoại: **Nhân sự** › **Máy in phiếu**, bấm **+** để thêm máy in, hoặc chạm máy in đã có rồi lấy mã ghép nối.
+3. Trên Tools vào **Cầu nối in**, nhập mã 8 ký tự, bấm **Kết nối**. Mã này khác mã ghép nối ở **Nhắc việc** › **Cài đặt**.
+4. Chọn đúng máy in nhiệt, bấm **In thử**.
+
+**Máy đang dùng app Cầu nối in cũ:** trên điện thoại chạm máy in đó, chọn **Ghép nối laptop khác**, nhập mã mới vào Tools. App cũ mất kết nối ngay, sau đó gỡ đi. Từng chỉnh lề ở app cũ thì chỉnh lại ở Tools.
+
+**Để luôn in được:** máy phải bật và có mạng. Đóng cửa sổ Tools vẫn in được nếu bật **Chạy nền khi đóng cửa sổ**; bật máy là nhận lệnh nếu bật **Khởi động cùng máy** (hai mục này dùng chung với Nhắc việc và Trạm in). Đã ghép nối thì Tools giữ máy không tự ngủ, nhưng gập máy xách tay thì máy vẫn ngủ. Lệnh in chờ quá 5 phút thì không in nữa, điện thoại báo để bấm In lại.
+
+**Căn chỉnh:** lề phải sát mép giấy thì dịch sang trái, lề trái sát thì dịch sang phải, mỗi lần 0,5 mm. **Trang dài 297 mm** nên bật với máy in Epson; máy in ra cả đoạn giấy trắng dài thì tắt.
+
+Nội dung phiếu được khoá ngay trên điện thoại, chỉ máy này mở được, và không lưu lại ở máy; mục **Đã in gần đây** chỉ ghi giờ, người in và loại phiếu. **Ngắt kết nối máy này** để thôi nhận lệnh in. Ẩn tab Cầu nối in không làm máy thôi nhận lệnh. Thông tin ghép nối không có trong file sao lưu: sang máy khác thì ghép nối lại.
 
 ## In nhãn (Tomy A5)
 
