@@ -8,17 +8,37 @@ import { newDirs, openApp } from './helpers';
 import type { AppSession, Dirs } from './helpers';
 
 const rail = (win: Page) => win.getByRole('navigation', { name: 'Chức năng' });
-const openBridge = (win: Page) => rail(win).getByRole('button', { name: 'Cầu nối in' }).click();
+/** Phần Phiếu của Trạm in. Máy chưa dùng phần nào thì app hỏi in gì; đã ghép nối thì vào thẳng */
+const openBridge = async (win: Page) => {
+  await rail(win).getByRole('button', { name: 'Trạm in' }).click();
+  const choice = win.getByRole('button', { name: 'In phiếu Nhắc việc' });
+  const tab = win.getByRole('group', { name: 'Loại bản in' }).getByRole('button', { name: 'Phiếu' });
+  await expect(choice.or(tab)).toBeVisible();
+  if (await choice.isVisible()) await choice.click();
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
+};
+/** Tắt, bật chức năng Trạm in như trong bảng bật tắt tab */
+const setHidden = async (win: Page, hidden: boolean) => {
+  await win.evaluate((value) => localStorage.setItem('tabAccess.hidden', JSON.stringify(value)), hidden ? ['event', 'tram-in'] : ['event']);
+  await win.reload();
+  await expect(rail(win).getByRole('button', { name: 'Trạm in' })).toHaveCount(hidden ? 0 : 1);
+};
 const engineWindows = ({ app }: AppSession) =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.webContents.getURL().startsWith('app://cau-noi-in/')).map((w) => w.isVisible()));
 
-test('Cầu nối in: máy chưa ghép nối thì không chạy nền; mở màn mới khởi động; không có mạng thì báo rõ; đóng cửa sổ vẫn thoát được app', async () => {
+test('Trạm in, phần Phiếu: máy chưa ghép nối thì không chạy nền; mở màn mới khởi động; không có mạng thì báo rõ; đóng cửa sổ vẫn thoát được app', async () => {
   const s = await openApp(newDirs(), [], {}, { startScreen: true });
   const { win } = s;
   expect(await engineWindows(s)).toEqual([]);
 
+  // Máy chưa dùng phần nào: hỏi in ảnh hay in phiếu, chưa chạy gì
+  await rail(win).getByRole('button', { name: 'Trạm in' }).click();
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText('Trạm in');
+  await expect(win.getByRole('heading', { name: 'Máy này in gì?' })).toBeVisible();
+  await win.screenshot({ path: 'tests/output/tram-in-chon.png' });
+  expect(await engineWindows(s)).toEqual([]);
+
   await openBridge(win);
-  await expect(win.getByRole('heading', { level: 1 })).toHaveText('Cầu nối in');
   await expect(win.getByRole('region', { name: 'Ghép nối với kho' })).toBeVisible();
   expect(await engineWindows(s), 'cửa sổ chạy nền luôn ẩn').toEqual([false]);
   await win.screenshot({ path: 'tests/output/cau-noi-in-ghep-noi.png' });
@@ -39,6 +59,13 @@ test('Cầu nối in: máy chưa ghép nối thì không chạy nền; mở màn
   await rail(win).getByRole('button', { name: 'Danh sách' }).click();
   await openBridge(win);
   await win.screenshot({ path: 'tests/output/cau-noi-in-cua-so-thap.png' });
+
+  // Tắt chức năng Trạm in thì phần chạy nền đóng theo; bật lại, mở phần Phiếu thì chạy lại
+  await setHidden(win, true);
+  await expect.poll(() => engineWindows(s)).toEqual([]);
+  await setHidden(win, false);
+  await openBridge(win);
+  await expect.poll(() => engineWindows(s)).toEqual([false]);
 
   // Cửa sổ ẩn không được giữ app chạy khi người dùng đã tắt chạy nền rồi đóng cửa sổ chính
   if (process.platform !== 'darwin') {
@@ -92,7 +119,7 @@ const expectPrinted = async (jobId: string) => {
   expect(await read(`printJobs/${jobId}`), 'nội dung phiếu phải bị xoá khỏi máy chủ').not.toHaveProperty('enc');
 };
 
-test('Cầu nối in với máy chủ Nhắc việc: ghép nối, in phiếu, in khi cửa sổ ẩn, tự nhận lệnh khi mở lại app, phần chạy nền sập tự mở lại, quản lý ngắt kết nối', async () => {
+test('Trạm in, phần Phiếu với máy chủ Nhắc việc: ghép nối, in phiếu, in khi cửa sổ ẩn, tự nhận lệnh khi mở lại app, phần chạy nền sập tự mở lại, tắt chức năng thì ngừng nhận, quản lý ngắt kết nối', async () => {
   test.skip(!process.env.NHACVIEC_EMULATOR, 'Cần Firebase Emulator của repo appnhacviec');
   const id = `p${Date.now()}`;
   const now = Date.now();
@@ -109,7 +136,7 @@ test('Cầu nối in với máy chủ Nhắc việc: ghép nối, in phiếu, in
   await expect(s.win.getByText('không đúng hoặc đã hết hạn')).toBeVisible();
   await code.fill('k7p2-9qxm');
   await s.win.getByRole('button', { name: 'Kết nối', exact: true }).click();
-  await expect(s.win.getByTestId('trang-thai-cau-noi')).toHaveText('Đang nhận lệnh in', { timeout: 30_000 });
+  await expect(s.win.getByTestId('trang-thai-phieu')).toHaveText('Sẵn sàng in ra PDF (kiểm thử)', { timeout: 30_000 });
   await expect(s.win.getByText('Kho kiểm thử · Kho 910')).toBeVisible();
   await expect(s.win.getByTestId('dich-ngang')).toHaveText('-2,5 mm');
   await expect.poll(async () => await read(`printers/${id}`)).toMatchObject({ paired: true, printerReady: true, osPrinter: 'PDF (kiểm thử)' });
@@ -137,18 +164,27 @@ test('Cầu nối in với máy chủ Nhắc việc: ghép nối, in phiếu, in
   await expectPrinted(`${id}-3`);
   await s.close();
 
-  // Mở lại app: nhận lệnh ngay, không phải vào màn Cầu nối in hay nhập mã
+  // Mở lại app: nhận lệnh ngay, không phải vào Trạm in hay nhập mã
   s = await openApp(dirs, [], {}, { startScreen: true });
   await phonePrints(id, `${id}-4`);
   await expectPrinted(`${id}-4`);
   expect(pdfs(dirs)).toHaveLength(5);
 
+  // Tắt chức năng Trạm in: ngừng nhận lệnh nhưng còn ghép nối; bật lại thì in tiếp phiếu đang chờ
+  await setHidden(s.win, true);
+  await expect.poll(() => engineWindows(s)).toEqual([]);
+  await phonePrints(id, `${id}-5`);
+  await s.win.waitForTimeout(3000);
+  expect((await read(`printJobs/${id}-5`)).status).toBe('queued');
+  await setHidden(s.win, false);
+  await expectPrinted(`${id}-5`);
+
   // Quản lý ngắt kết nối trên điện thoại: mất quyền ngay, lần sau mở app không chạy nền nữa
   await openBridge(s.win);
-  await expect(s.win.getByTestId('trang-thai-cau-noi')).toHaveText('Đang nhận lệnh in');
+  await expect(s.win.getByTestId('trang-thai-phieu')).toHaveText('Sẵn sàng in ra PDF (kiểm thử)');
   await put(`printers/${id}`, { paired: false }, ['paired', 'pairGen', 'publicKey']);
   await expect(s.win.getByText('Quản lý đã ngắt kết nối máy này')).toBeVisible({ timeout: 20_000 });
   await expect(s.win.getByRole('region', { name: 'Ghép nối với kho' })).toBeVisible();
   await s.close();
-  expect(JSON.parse(fs.readFileSync(path.join(dirs.userData, 'cau-noi-in.json'), 'utf8'))).toEqual({ paired: false });
+  expect(JSON.parse(fs.readFileSync(path.join(dirs.userData, 'cau-noi-in.json'), 'utf8'))).toEqual({ paired: false, enabled: true });
 });

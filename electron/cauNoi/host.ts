@@ -3,7 +3,7 @@ import type { IpcMainEvent, IpcMainInvokeEvent, Session } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { CauNoiCommand, CauNoiState, PrinterSummary, SlipPrintRequest } from '../contract';
+import type { CauNoiCommand, CauNoiState, CauNoiView, PrinterSummary, SlipPrintRequest } from '../contract';
 import { engineCsp, isAllowedEngineUrl, parseCommand } from './policy';
 import { SlipPrinter } from './slipPrinter';
 
@@ -11,13 +11,15 @@ import { SlipPrinter } from './slipPrinter';
  * Cầu nối in chạy trong một cửa sổ ẩn riêng (mã ở cau-noi-in/): giữ kết nối với máy chủ app Nhắc việc, nhận lệnh in phiếu, mở mã rồi in.
  * Cửa sổ này có phiên mạng riêng, chỉ tới được đúng các máy chủ trong policy.ts; giao diện chính vẫn bị chặn mạng như cũ và chỉ
  * nhận trạng thái, gửi lệnh qua main process. Khoá riêng của máy in nằm trong phiên này, không xuất ra được.
- * Máy chưa ghép nối máy in thì không tạo cửa sổ, không ra mạng.
+ * Máy chưa ghép nối máy in thì không tạo cửa sổ, không ra mạng. Tắt chức năng Trạm in thì ngừng nhận lệnh nhưng vẫn giữ ghép nối.
  */
 const SCHEME = 'app';
 const HOST = 'cau-noi-in';
 const ORIGIN = `${SCHEME}://${HOST}`;
 const PARTITION = 'persist:cau-noi-in';
 const RESTART_DELAY_MS = 5000;
+/** Tắt chức năng lúc đang in: chờ in xong phiếu đó, nhiều nhất chừng này */
+const DISABLE_WAIT_MS = 30_000;
 const TEST_PRINTER: PrinterSummary = { name: 'PDF (kiểm thử)', displayName: 'PDF (kiểm thử)' };
 
 const OFF: CauNoiState = {
@@ -41,6 +43,7 @@ export class PrintBridgeHost {
   private win: BrowserWindow | null = null;
   private state: CauNoiState = OFF;
   private paired: boolean;
+  private enabled: boolean;
   private stopped = false;
   private sessionReady = false;
   private awake: number | null = null;
@@ -51,31 +54,50 @@ export class PrintBridgeHost {
   constructor(private readonly options: HostOptions) {
     this.printer = new SlipPrinter(ORIGIN, options.testPrintDir);
     this.emulator = Boolean(options.testPrintDir);
-    this.paired = this.readPaired();
+    const saved = this.readSettings();
+    this.paired = saved.paired === true;
+    this.enabled = saved.enabled !== false;
   }
 
-  private readPaired(): boolean {
+  private readSettings(): { paired?: unknown; enabled?: unknown } {
     try {
-      return JSON.parse(fs.readFileSync(this.options.settingsFile, 'utf8')).paired === true;
+      return JSON.parse(fs.readFileSync(this.options.settingsFile, 'utf8')) ?? {};
     } catch {
-      return false;
+      return {};
     }
   }
 
-  private setPaired(paired: boolean): void {
-    if (paired === this.paired) return;
-    this.paired = paired;
+  private saveSettings(): void {
     try {
-      fs.writeFileSync(this.options.settingsFile, JSON.stringify({ paired }));
+      fs.writeFileSync(this.options.settingsFile, JSON.stringify({ paired: this.paired, enabled: this.enabled }));
     } catch (error) {
       console.error('[Cầu nối in] Không lưu được trạng thái ghép nối', error);
     }
     this.applyAwake();
   }
 
+  private setPaired(paired: boolean): void {
+    if (paired === this.paired) return;
+    this.paired = paired;
+    this.saveSettings();
+  }
+
+  private setEnabled(enabled: boolean): void {
+    if (enabled === this.enabled) return;
+    this.enabled = enabled;
+    this.saveSettings();
+    if (enabled) {
+      if (this.paired) this.start();
+    } else {
+      void this.whenIdle(DISABLE_WAIT_MS).then(() => {
+        if (!this.enabled) this.win?.destroy();
+      });
+    }
+  }
+
   /** Máy ngủ thì không nhận được lệnh in: đang làm cầu nối thì giữ máy thức (màn hình vẫn tắt được) */
   private applyAwake(): void {
-    const want = this.paired && !this.stopped && !this.options.testPrintDir;
+    const want = this.paired && this.enabled && !this.stopped && !this.options.testPrintDir;
     if (want && this.awake === null) {
       this.awake = powerSaveBlocker.start('prevent-app-suspension');
     } else if (!want && this.awake !== null) {
@@ -120,7 +142,7 @@ export class PrintBridgeHost {
 
   /** Khởi động phần chạy nền (nếu chưa chạy) */
   start(): void {
-    if (this.win || this.stopped) return;
+    if (this.win || this.stopped || !this.enabled) return;
     this.prepareSessions();
     this.setState({ ...OFF, phase: 'starting' });
     const win = new BrowserWindow({
@@ -152,7 +174,7 @@ export class PrintBridgeHost {
       if (this.win !== win) return;
       this.win = null;
       this.setState(OFF);
-      if (this.paired && !this.stopped) setTimeout(() => this.start(), RESTART_DELAY_MS);
+      if (this.paired && this.enabled && !this.stopped) setTimeout(() => this.start(), RESTART_DELAY_MS);
     });
     void win.loadURL(`${ORIGIN}/`);
   }
@@ -176,7 +198,11 @@ export class PrintBridgeHost {
     this.state = state;
     if (state.phase === 'paired') this.setPaired(true);
     if (state.phase === 'unpaired') this.setPaired(false);
-    this.options.getMainWindow()?.webContents.send('caunoi:state', state);
+    this.options.getMainWindow()?.webContents.send('caunoi:state', this.view());
+  }
+
+  private view(): CauNoiView {
+    return { ...this.state, paired: this.paired };
   }
 
   private assertMain(event: IpcMainInvokeEvent): void {
@@ -194,10 +220,18 @@ export class PrintBridgeHost {
   }
 
   register(): void {
+    ipcMain.handle('caunoi:get-state', (event) => {
+      this.assertMain(event);
+      return this.view();
+    });
     ipcMain.handle('caunoi:open', (event) => {
       this.assertMain(event);
       this.start();
-      return this.state;
+      return this.view();
+    });
+    ipcMain.handle('caunoi:set-enabled', (event, enabled: unknown) => {
+      this.assertMain(event);
+      if (typeof enabled === 'boolean') this.setEnabled(enabled);
     });
     ipcMain.handle('caunoi:send', (event, raw: unknown) => {
       this.assertMain(event);

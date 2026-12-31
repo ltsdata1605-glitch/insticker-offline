@@ -3,6 +3,7 @@
 // File này không đụng Firebase, Electron hay giao diện nên kiểm thử được riêng; phần nối máy chủ ở firebaseBackend.ts.
 // Không ghi tài khoản, mật khẩu của khách ra đĩa hay nhật ký.
 import type { CauNoiCommand, CauNoiLogEntry, CauNoiPairing, CauNoiState, PrinterSummary } from '../electron/contract';
+import { isVirtualPrinter } from '../electron/tramInModel';
 import { keyFingerprint, newPrinterKeys, sealContext, unseal, type PublicJwk } from './shared/printCrypto';
 import { SLIP_PAPER_MM, decodePrint, slipHtml, withSlipFonts, type AccountSlip } from './shared/slip';
 import type { PrintJob } from './shared/types';
@@ -16,7 +17,7 @@ const LOG_LIMIT = 30;
 const SHIFT_LIMIT_MM = 8;
 
 export const TOO_LATE = 'Laptop nhận lệnh quá trễ nên không in nữa. Hãy bấm In lại.';
-const NO_PRINTER = 'Laptop chưa chọn máy in hoặc máy in chưa cắm. Kiểm tra mục Cầu nối in trong app Tools trên laptop.';
+const NO_PRINTER = 'Laptop chưa chọn máy in hoặc máy in chưa cắm. Mở app Tools trên laptop, vào Trạm in, phần Phiếu để kiểm tra.';
 const BAD_KEY = 'Không mở được lệnh in (khoá không khớp). Quản lý cần ghép nối lại máy in.';
 const KIND_LABEL: Record<string, string> = {
   accountSlip: 'Phiếu tài khoản',
@@ -101,10 +102,15 @@ interface Calib {
 }
 const CALIB_DEFAULT: Calib = { shiftMm: -2.5, longPage: true };
 
-/** Tự chọn máy in nhiệt: dòng TM của Epson trước, rồi máy in bill khác. Máy in Epson A4 không được đứng trước TM-T82. */
+/** Tự chọn máy in nhiệt: dòng TM của Epson trước, rồi máy in bill khác */
 export const pickReceiptPrinter = (printers: readonly PrinterSummary[]): PrinterSummary | undefined => {
   const match = (pattern: RegExp) => printers.find((p) => pattern.test(`${p.name} ${p.displayName}`));
-  return match(/\bTM-?[TUM]\d/i) ?? match(/RECEIPT|\bPOS|80 ?MM|THERMAL|XPRINTER/i) ?? match(/EPSON/i) ?? printers[0];
+  const receipt = match(/\bTM-?[TUM]\d/i) ?? match(/RECEIPT|\bPOS|80 ?MM|THERMAL|XPRINTER|\bXP-?(58|80)(?!\d)/i);
+  if (receipt) return receipt;
+  // Không nhận ra máy in nhiệt thì chỉ tự chọn khi có đúng một máy in. Có nhiều máy in thì để người dùng chọn, kẻo phiếu ra máy in ảnh
+  const real = printers.filter((p) => !isVirtualPrinter(p));
+  if (real.length === 1) return real[0];
+  return printers.length === 1 ? printers[0] : undefined;
 };
 
 const cleanCode = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, '');

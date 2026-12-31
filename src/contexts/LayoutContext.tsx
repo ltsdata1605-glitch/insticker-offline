@@ -1,14 +1,14 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 /**
- * Chức năng đang mở, chọn ở thanh bên trái: Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Trạm in, Danh sách hoặc Cầu nối in. Giữ tên `activeTab` và giá trị 'tools-print-sticker'
+ * Chức năng đang mở, chọn ở thanh bên trái: Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Trạm in hoặc Danh sách. Giữ tên `activeTab` và giá trị 'tools-print-sticker'
  * như bản dashboard để code sticker chép sang không phải đổi.
  */
-export type AppModule = 'tools-print-sticker' | 'tools-kiem-hang' | 'tools-nhac-viec' | 'tools-tao-ma' | 'tools-kiem-quy' | 'tools-in-nhan' | 'tools-tram-in' | 'tools-file-code' | 'tools-cau-noi-in';
+export type AppModule = 'tools-print-sticker' | 'tools-kiem-hang' | 'tools-nhac-viec' | 'tools-tao-ma' | 'tools-kiem-quy' | 'tools-in-nhan' | 'tools-tram-in' | 'tools-file-code';
 
 /** Mở app luôn vào Nhắc việc (tắt Nhắc việc thì vào chức năng đầu tiên còn bật trên thanh bên trái) */
 export const START_MODULE: AppModule = 'tools-nhac-viec';
-const MODULES: readonly AppModule[] = ['tools-print-sticker', 'tools-kiem-hang', 'tools-nhac-viec', 'tools-tao-ma', 'tools-kiem-quy', 'tools-in-nhan', 'tools-tram-in', 'tools-file-code', 'tools-cau-noi-in'];
+const MODULES: readonly AppModule[] = ['tools-print-sticker', 'tools-kiem-hang', 'tools-nhac-viec', 'tools-tao-ma', 'tools-kiem-quy', 'tools-in-nhan', 'tools-tram-in', 'tools-file-code'];
 // Nhớ trong phiên (tải lại trang vẫn ở chức năng đang mở), mở lại app thì về Nhắc việc
 const SESSION_KEY = 'app.activeModule';
 

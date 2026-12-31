@@ -284,7 +284,16 @@ describe('Máy in và căn chỉnh', () => {
     const bill = { name: 'POS-80', displayName: 'POS-80' };
     expect(pickReceiptPrinter([A4, bill])).toBe(bill);
     expect(pickReceiptPrinter([A4])).toBe(A4);
+    const xprinter = { name: 'XP-80C', displayName: 'XP-80C' };
+    expect(pickReceiptPrinter([A4, xprinter])).toBe(xprinter);
     expect(pickReceiptPrinter([])).toBeUndefined();
+
+    // Không nhận ra máy in nhiệt: có đúng một máy in thật mới tự chọn, kẻo phiếu ra máy in ảnh
+    const canon = { name: 'Canon G570', displayName: 'Canon G570' };
+    const pdf = { name: 'Microsoft Print to PDF', displayName: 'Microsoft Print to PDF' };
+    expect(pickReceiptPrinter([canon, A4])).toBeUndefined();
+    expect(pickReceiptPrinter([{ name: 'EPSON XP-800', displayName: 'EPSON XP-800' }, canon])).toBeUndefined();
+    expect(pickReceiptPrinter([pdf, A4])).toBe(A4);
   });
 
   it('đổi máy in và căn lề thì lưu lại; số lẻ tròn về 0,5 mm, tối đa 8 mm; máy in lạ bị bỏ qua', async () => {
@@ -349,9 +358,10 @@ describe('Phần hiển thị', () => {
   });
 
   it('dòng trạng thái', () => {
-    const base = { online: true, printerReady: true, printing: false, osPrinter: 'TM' };
-    expect(bridgeStatus(base)).toEqual({ tone: 'ok', text: 'Đang nhận lệnh in' });
-    expect(bridgeStatus({ ...base, online: false }).tone).toBe('warn');
+    const base = { online: true, printerReady: true, printing: false, osPrinter: 'TM', printers: [{ name: 'TM', displayName: 'Máy in quầy' }] };
+    expect(bridgeStatus(base)).toEqual({ tone: 'ok', text: 'Sẵn sàng in ra Máy in quầy' });
+    expect(bridgeStatus({ ...base, printing: true }).tone).toBe('busy');
+    expect(bridgeStatus({ ...base, online: false }).tone).toBe('danger');
     expect(bridgeStatus({ ...base, printerReady: false }).text).toContain('Không thấy máy in TM');
     expect(bridgeStatus({ ...base, printerReady: false, osPrinter: '' }).text).toBe('Chưa chọn máy in');
   });

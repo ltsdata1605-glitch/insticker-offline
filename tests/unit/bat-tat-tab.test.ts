@@ -43,8 +43,8 @@ describe('Danh sách tab tắt đã lưu', () => {
   });
 
   it('không bao giờ tắt hết: còn lại Giá Sốc', () => {
-    expect(normalizeHiddenTabs(['gia-soc', 'gio-vang', 'sticker', 'draw', 'combo', 'event', 'kiem-hang', 'kiem-quy', 'nhac-viec', 'tao-ma', 'in-nhan', 'tram-in', 'file-code', 'cau-noi-in']))
-      .toEqual(['gio-vang', 'sticker', 'draw', 'combo', 'event', 'kiem-hang', 'kiem-quy', 'nhac-viec', 'tao-ma', 'in-nhan', 'tram-in', 'file-code', 'cau-noi-in']);
+    expect(normalizeHiddenTabs(['gia-soc', 'gio-vang', 'sticker', 'draw', 'combo', 'event', 'kiem-hang', 'kiem-quy', 'nhac-viec', 'tao-ma', 'in-nhan', 'tram-in', 'file-code']))
+      .toEqual(['gio-vang', 'sticker', 'draw', 'combo', 'event', 'kiem-hang', 'kiem-quy', 'nhac-viec', 'tao-ma', 'in-nhan', 'tram-in', 'file-code']);
   });
 
   it('tắt hết các tab In sticker vẫn được khi còn Kiểm hàng', () => {

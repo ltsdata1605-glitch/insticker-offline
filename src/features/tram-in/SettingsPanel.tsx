@@ -1,25 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { BackgroundChange, BackgroundSettings, TramInPrinter, TramInQuality, TramInQualityKind, TramInState } from '../../../electron/contract';
+import type { TramInPrinter, TramInQuality, TramInQualityKind, TramInState } from '../../../electron/contract';
 import { TRAM_IN_PAPERS } from '../../../electron/tramInModel';
 import { Button } from '../../components/shared/ui/Button';
 import { ConfirmDialog } from '../../components/shared/ui/ConfirmDialog';
 import { Select } from '../../components/shared/ui/Select';
 import { toast } from '../../components/shared/ui/toast';
-import { BackgroundSwitches } from '../../platform/BackgroundSwitches';
+import { Hint, Section, SettingsColumn } from './parts';
+import { SAME_PRINTER } from './stationModel';
 import { trayLabel } from './tramInText';
 
 const api = () => window.stickerDesktop.tramIn;
-
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-    <section aria-label={title} className="space-y-2 border-b border-slate-100 px-4 py-3.5 last:border-b-0">
-        <h3 className="text-[13px] font-bold text-slate-900">{title}</h3>
-        {children}
-    </section>
-);
-
-const Hint: React.FC<{ children: React.ReactNode; bad?: boolean }> = ({ children, bad }) => (
-    <p role={bad ? 'alert' : undefined} className={`text-[12px] leading-[17px] ${bad ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>{children}</p>
-);
 
 const PrinterOptions: React.FC<{ label: string; printers: readonly TramInPrinter[] }> = ({ label, printers }) => (
     printers.length === 0 ? null : (
@@ -29,7 +19,7 @@ const PrinterOptions: React.FC<{ label: string; printers: readonly TramInPrinter
     )
 );
 
-const PrinterSection: React.FC<{ state: TramInState }> = ({ state }) => {
+const PrinterSection: React.FC<{ state: TramInState; slipPrinter: string }> = ({ state, slipPrinter }) => {
     const [testing, setTesting] = useState(false);
     const known = state.printers.some(printer => printer.name === state.printer);
     const test = async () => {
@@ -49,7 +39,8 @@ const PrinterSection: React.FC<{ state: TramInState }> = ({ state }) => {
             </Select>
             {state.printerProblem
                 ? <Hint bad>{state.printerProblem}</Hint>
-                : <Hint>Mọi bản in chỉ gửi tới máy này, kể cả khi hệ điều hành đổi máy in mặc định.</Hint>}
+                : state.printer && state.printer === slipPrinter ? <Hint bad>{SAME_PRINTER.anh}</Hint>
+                    : <Hint>Ảnh chỉ in ra máy này, kể cả khi hệ điều hành đổi máy in mặc định.</Hint>}
             <Button size="sm" variant="secondary" icon="print" isLoading={testing} disabled={!known} onClick={() => void test()}>In thử một tờ {trayLabel(state)}</Button>
         </Section>
     );
@@ -117,42 +108,28 @@ const QualitySection: React.FC<{ state: TramInState }> = ({ state }) => {
     );
 };
 
-const BackgroundSection: React.FC = () => {
-    const [settings, setSettings] = useState<BackgroundSettings | null>(null);
-    useEffect(() => {
-        void window.stickerDesktop.reminders.getBackground().then(setSettings);
-    }, []);
-    const change = async (next: BackgroundChange) => setSettings(await window.stickerDesktop.reminders.setBackground(next));
-    return (
-        <section aria-label="Chạy nền" className="border-b border-slate-100">
-            <ul className="divide-y divide-slate-100"><BackgroundSwitches settings={settings} onChange={next => void change(next)} /></ul>
-        </section>
-    );
-};
-
 const CodeSection: React.FC = () => {
     const [asking, setAsking] = useState(false);
     return (
         <Section title="Mã nhân viên">
             <Hint>Mã chỉ lưu trên máy này, không có trong file sao lưu.</Hint>
-            <Button size="sm" variant="destructive" icon="logout" onClick={() => setAsking(true)}>Đổi mã hoặc ngừng nhận bản in</Button>
-            <ConfirmDialog isOpen={asking} onClose={() => setAsking(false)} title="Ngừng nhận bản in trên máy này?" variant="warning" confirmText="Xoá mã" cancelText="Huỷ" zIndex="z-[200]"
-                message="Mã nhân viên bị xoá khỏi máy. Trạm in ngừng nhận bản in cho tới khi nhập lại mã."
+            <Button size="sm" variant="destructive" icon="logout" onClick={() => setAsking(true)}>Đổi mã hoặc ngừng nhận ảnh</Button>
+            <ConfirmDialog isOpen={asking} onClose={() => setAsking(false)} title="Ngừng nhận ảnh trên máy này?" variant="warning" confirmText="Xoá mã" cancelText="Huỷ" zIndex="z-[200]"
+                message="Mã nhân viên bị xoá khỏi máy. Máy ngừng nhận ảnh cho tới khi nhập lại mã."
                 onConfirm={() => { setAsking(false); void api().clearCode(); }} />
         </Section>
     );
 };
 
-/** Cột bên phải: mọi cấu hình của trạm in */
-export const SettingsPanel: React.FC<{ state: TramInState }> = ({ state }) => {
+/** Cột bên phải: cài đặt của phần Ảnh */
+export const SettingsPanel: React.FC<{ state: TramInState; slipPrinter: string }> = ({ state, slipPrinter }) => {
     const chosen = state.printers.find(printer => printer.name === state.printer);
     return (
-        <aside aria-label="Cấu hình trạm in" className="min-h-0 overflow-y-auto rounded-card border border-slate-200 bg-white scrollbar-thin">
-            <PrinterSection state={state} />
+        <SettingsColumn label="Cài đặt in ảnh">
+            <PrinterSection state={state} slipPrinter={slipPrinter} />
             <PaperSection state={state} />
             {state.qualityAvailable && chosen && !chosen.virtual && <QualitySection state={state} />}
-            <BackgroundSection />
             <CodeSection />
-        </aside>
+        </SettingsColumn>
     );
 };

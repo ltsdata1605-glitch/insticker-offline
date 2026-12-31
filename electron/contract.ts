@@ -309,6 +309,12 @@ export interface CauNoiState {
   notice: string;
 }
 
+/** Trạng thái gửi cho giao diện chính */
+export interface CauNoiView extends CauNoiState {
+  /** Máy này đã ghép nối, kể cả lúc phần chạy nền còn đang mở nên chưa có `pairing` */
+  paired: boolean;
+}
+
 export type CauNoiCommand =
   | { type: 'pair'; code: string }
   | { type: 'unpair' }
@@ -426,11 +432,15 @@ export interface DesktopApi {
     /** App Nhắc việc: một file mã kèm các mã (data: { file }) */
     nhacViecFile(token: string, id: string): Promise<NhacViecCallResult>;
   };
-  /** Cầu nối in: nhận lệnh in phiếu từ app Nhắc việc, in ra máy in nhiệt của máy này */
+  /** Trạm in, phần Phiếu: nhận lệnh in phiếu từ app Nhắc việc, in ra máy in nhiệt của máy này */
   cauNoi: {
-    /** Mở màn Cầu nối in: khởi động phần chạy nền nếu chưa chạy, trả về trạng thái đang có */
-    open(): Promise<CauNoiState>;
+    /** Trạng thái đang có, không khởi động gì */
+    getState(): Promise<CauNoiView>;
+    onState(listener: (state: CauNoiView) => void): () => void;
+    /** Mở phần Phiếu: khởi động phần chạy nền nếu chưa chạy */
+    open(): Promise<CauNoiView>;
     send(command: CauNoiCommand): Promise<void>;
-    onState(listener: (state: CauNoiState) => void): () => void;
+    /** Chức năng Trạm in bị tắt trong bảng bật tắt tab thì ngừng nhận lệnh in, bật lại thì nhận tiếp, không phải ghép nối lại */
+    setEnabled(enabled: boolean): Promise<void>;
   };
 }

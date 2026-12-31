@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Bật tắt các tab Giá Sốc, Giờ Vàng, Sticker, Phiếu, Combo, Event của In sticker và các chức năng Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, Trạm in, Danh sách, Cầu nối in. Tab Event mặc định tắt;
+ * Bật tắt các tab Giá Sốc, Giờ Vàng, Sticker, Phiếu, Combo, Event của In sticker và các chức năng Kiểm hàng, Kiểm quỹ, Nhắc việc, Tạo mã, In nhãn, Trạm in, Danh sách. Tab Event mặc định tắt;
  * luôn phải còn ít nhất một tab. Tắt hết các tab In sticker thì thanh bên trái chỉ còn Kiểm hàng. Bảng điều khiển mở bằng cách
  * bấm 7 lần vào logo rồi nhập mật khẩu, mặc định 12345.
  *
@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react';
  * không đổi được tab hay mật khẩu. Mật khẩu chỉ lưu dạng băm nên không có cách đọc lại; quên thì phải xoá app cùng dữ liệu
  * của app rồi cài lại, khi đó mật khẩu và các tab về mặc định.
  */
-export type LockableTab = 'gia-soc' | 'gio-vang' | 'sticker' | 'draw' | 'combo' | 'event' | 'kiem-hang' | 'nhac-viec' | 'tao-ma' | 'kiem-quy' | 'in-nhan' | 'tram-in' | 'file-code' | 'cau-noi-in';
+export type LockableTab = 'gia-soc' | 'gio-vang' | 'sticker' | 'draw' | 'combo' | 'event' | 'kiem-hang' | 'nhac-viec' | 'tao-ma' | 'kiem-quy' | 'in-nhan' | 'tram-in' | 'file-code';
 
 export const LOCKABLE_TABS: readonly { id: LockableTab; label: string }[] = [
     { id: 'gia-soc', label: 'Giá Sốc' },
@@ -25,7 +25,6 @@ export const LOCKABLE_TABS: readonly { id: LockableTab; label: string }[] = [
     { id: 'in-nhan', label: 'In nhãn' },
     { id: 'tram-in', label: 'Trạm in' },
     { id: 'file-code', label: 'Danh sách' },
-    { id: 'cau-noi-in', label: 'Cầu nối in' },
 ];
 
 /** Các tab thuộc In sticker. Tắt hết các tab này thì ẩn In sticker khỏi thanh bên trái. */

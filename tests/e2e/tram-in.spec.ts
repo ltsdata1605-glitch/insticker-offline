@@ -15,11 +15,18 @@ const BLUE: [number, number, number] = [80, 140, 220];
 type Relay = Awaited<ReturnType<typeof startRelay>>;
 
 const rail = (win: Page) => win.getByRole('navigation', { name: 'Chức năng' });
-const openStation = (win: Page) => rail(win).getByRole('button', { name: 'Trạm in' }).click();
+const part = (win: Page, name: 'Ảnh' | 'Phiếu') => win.getByRole('group', { name: 'Loại bản in' }).getByRole('button', { name });
+/** Máy chưa dùng phần nào thì app hỏi in gì; đã có mã nhân viên thì vào thẳng phần Ảnh */
+const openStation = async (win: Page) => {
+  await rail(win).getByRole('button', { name: 'Trạm in' }).click();
+  const choice = win.getByRole('button', { name: 'In ảnh PhotoGif' });
+  await expect(choice.or(part(win, 'Ảnh'))).toBeVisible();
+  if (await choice.isVisible()) await choice.click();
+};
 const waiting = (win: Page) => win.getByTestId('ban-cho');
 const done = (win: Page) => win.getByTestId('ban-xong');
 const printerBox = (win: Page) => win.getByRole('combobox', { name: 'Máy in', exact: true });
-const status = (win: Page) => win.getByTestId('trang-thai-tram');
+const status = (win: Page) => win.getByTestId('trang-thai-anh');
 
 interface Printed { url: string; printer: string; paper: readonly [number, number] | null; images: number[]; pages: number; box: string }
 type PrintMode = 'ok' | 'failed' | 'timeout' | 'hang';
@@ -81,6 +88,25 @@ test('Trạm in: nhập mã, tự in đúng khổ, khổ khác nằm chờ tới
   await expect(status(win)).toHaveText('Sẵn sàng in ra Canon G570');
   await expect(printerBox(win).locator('optgroup')).toHaveCount(2);
 
+  // Phần Phiếu chưa dùng: mở ra xem được cách ghép nối, quay lại phần Ảnh vẫn như cũ
+  await expect(win.getByTestId('trang-thai-phieu')).toHaveText('Chưa dùng trên máy này');
+  await part(win, 'Phiếu').click();
+  await expect(win.getByRole('region', { name: 'Ghép nối với kho' })).toBeVisible();
+  await expect(status(win)).toHaveText('Sẵn sàng in ra Canon G570');
+  await part(win, 'Ảnh').click();
+  await expect(printerBox(win)).toBeVisible();
+
+  // Chạy nền chỉ cài một chỗ cho cả hai phần
+  await expect(win.getByRole('switch', { name: /Chạy nền/ })).toHaveCount(0);
+  await win.getByRole('button', { name: /Chạy nền/ }).click();
+  const background = win.getByRole('dialog', { name: 'Luôn sẵn sàng in' });
+  await background.getByRole('switch', { name: /Chạy nền khi đóng cửa sổ/ }).click();
+  await expect(win.getByTestId('trang-thai-chay-nen')).toHaveText('Đang tắt: đóng cửa sổ là ngừng in');
+  await background.getByRole('switch', { name: /Chạy nền khi đóng cửa sổ/ }).click();
+  await expect(win.getByTestId('trang-thai-chay-nen')).not.toContainText('Đang tắt');
+  await win.keyboard.press('Escape');
+  await expect(background).toHaveCount(0);
+
   // Bản A4 hai tờ: tự in, xoá trên máy chủ, vào danh sách đã gửi máy in
   relay.add(makeJob('Chị Lan', A4, [RED, BLUE], 'Photobook'));
   await expect(done(win)).toHaveCount(1);
@@ -100,6 +126,7 @@ test('Trạm in: nhập mã, tự in đúng khổ, khổ khác nằm chờ tới
   await expect(waiting(win).nth(0)).toContainText('Cần giấy 10 × 15, trong khay đang là A4.');
   await expect(waiting(win).nth(2)).toContainText('Khách');
   await expect(win.getByTestId('so-do-tools-tram-in')).toHaveText('3');
+  await expect(win.getByTestId('dang-cho-anh')).toHaveText('3');
   await expect(win.getByRole('button', { name: 'In tất cả' })).toBeDisabled();
 
   // Xem trước tải bản in về máy, lúc in không tải lại
@@ -184,7 +211,7 @@ test('Trạm in: nhập mã, tự in đúng khổ, khổ khác nằm chờ tới
   await expect.poll(() => fs.readdirSync(path.join(dirs.userData, 'tram-in'))).toEqual([]);
 
   // Xoá mã: ngừng nhận, trở lại màn nhập mã
-  await win.getByRole('button', { name: 'Đổi mã hoặc ngừng nhận bản in' }).click();
+  await win.getByRole('button', { name: 'Đổi mã hoặc ngừng nhận ảnh' }).click();
   await win.getByRole('button', { name: 'Xoá mã' }).click();
   await expect(win.getByLabel('Mã nhân viên')).toBeVisible();
   await expect.poll(() => relay.sockets.size).toBe(0);

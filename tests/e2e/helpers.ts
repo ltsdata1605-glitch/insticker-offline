@@ -79,7 +79,7 @@ export const openStickerModule = async (win: Page) => {
   await win.waitForTimeout(300);
 };
 
-/** Cửa sổ chính. Máy đã ghép nối máy in thì cửa sổ ẩn Cầu nối in có thể mở xong trước. */
+/** Cửa sổ chính. Máy đã ghép nối máy in thì cửa sổ ẩn in phiếu có thể mở xong trước. */
 const mainWindowOf = async (app: ElectronApplication, timeout: number): Promise<Page> => {
   const isMain = (page: Page) => page.url().startsWith('app://sticker/');
   await app.firstWindow({ timeout });

@@ -1,6 +1,7 @@
 import type { CauNoiState } from '../../../electron/contract';
+import type { StatusLine } from '../tram-in/tramInText';
 
-/** Phần hiển thị của Cầu nối in, không đụng giao diện để kiểm thử được riêng. */
+/** Phần hiển thị của trạm in phiếu, không đụng giao diện để kiểm thử được riêng. */
 
 /** Gõ mã tới đâu thêm gạch tới đó: k7p29qxm → K7P2-9QXM */
 export const formatPairCode = (raw: string): string => {
@@ -10,16 +11,12 @@ export const formatPairCode = (raw: string): string => {
 
 export const isPairCodeComplete = (code: string): boolean => code.replace(/[^A-Za-z0-9]/g, '').length === 8;
 
-export interface BridgeStatus {
-    tone: 'ok' | 'warn';
-    text: string;
-}
-
-/** Dòng trạng thái đầu màn khi máy đã ghép nối */
-export const bridgeStatus = (state: Pick<CauNoiState, 'online' | 'printerReady' | 'printing' | 'osPrinter'>): BridgeStatus => {
-    if (!state.online) return { tone: 'warn', text: 'Mất mạng: lệnh in sẽ tới khi có mạng lại' };
-    if (!state.printerReady) return { tone: 'warn', text: state.osPrinter ? `Không thấy máy in ${state.osPrinter}. Kiểm tra dây cắm rồi bấm Làm mới` : 'Chưa chọn máy in' };
-    return { tone: 'ok', text: state.printing ? 'Đang in phiếu…' : 'Đang nhận lệnh in' };
+/** Dòng trạng thái khi máy đã ghép nối, việc cần người dùng xử lý thì đứng trước */
+export const bridgeStatus = (state: Pick<CauNoiState, 'online' | 'printerReady' | 'printing' | 'osPrinter' | 'printers'>): StatusLine => {
+    if (!state.online) return { tone: 'danger', text: 'Mất kết nối máy chủ, có mạng lại là nhận lệnh in tiếp' };
+    if (!state.printerReady) return { tone: 'danger', text: state.osPrinter ? `Không thấy máy in ${state.osPrinter}. Kiểm tra dây cắm` : 'Chưa chọn máy in' };
+    if (state.printing) return { tone: 'busy', text: 'Đang in phiếu' };
+    return { tone: 'ok', text: `Sẵn sàng in ra ${state.printers.find(p => p.name === state.osPrinter)?.displayName ?? state.osPrinter}` };
 };
 
 /** -2.5 → "-2,5 mm", 1 → "+1,0 mm" */

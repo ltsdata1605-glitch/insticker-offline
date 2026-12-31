@@ -13,8 +13,8 @@ import KiemQuyView from './features/kiem-quy/KiemQuyView';
 import InNhanView from './features/in-nhan/InNhanView';
 import FileCodeView from './features/file-code/FileCodeView';
 import TramInView from './features/tram-in/TramInView';
+import { pickStation } from './features/tram-in/stationPick';
 import { useTramIn } from './features/tram-in/tramInStore';
-import CauNoiInView from './features/cau-noi-in/CauNoiInView';
 import { NhacViecProvider, useNhacViec } from './features/nhac-viec/NhacViecProvider';
 import { ModuleRail, RAIL_ITEMS } from './components/layout/ModuleRail';
 import type { RailItem } from './components/layout/ModuleRail';
@@ -62,9 +62,8 @@ const MODULE_HEADER: Record<AppModule, { first: string; second: string; icon: Ic
   'tools-tao-ma': { first: 'Tạo', second: 'mã', icon: 'qrCode' },
   'tools-kiem-quy': { first: 'Kiểm', second: 'quỹ', icon: 'cash' },
   'tools-in-nhan': { first: 'In', second: 'nhãn', icon: 'tag' },
-  'tools-tram-in': { first: 'Trạm', second: 'in', icon: 'image' },
+  'tools-tram-in': { first: 'Trạm', second: 'in', icon: 'phone' },
   'tools-file-code': { first: 'Danh', second: 'sách', icon: 'fileScan' },
-  'tools-cau-noi-in': { first: 'Cầu nối', second: 'in', icon: 'receipt' },
 };
 
 /** Thanh bên trái kèm số việc quá hạn của Nhắc việc và số bản đang chờ của Trạm in */
@@ -74,7 +73,7 @@ const Rail: React.FC<{ items: readonly RailItem[]; current: AppModule; onSelect:
   return <ModuleRail {...props} badges={{ 'tools-nhac-viec': badge, 'tools-tram-in': waiting }} />;
 };
 
-/** Khung app: thanh trên cùng, thanh chức năng bên trái (Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Trạm in, Danh sách, Cầu nối in) và màn của chức năng đang mở. */
+/** Khung app: thanh trên cùng, thanh chức năng bên trái (Nhắc việc, Kiểm quỹ, Kiểm hàng, Tạo mã, In nhãn, In sticker, Trạm in, Danh sách) và màn của chức năng đang mở. */
 export default function App(): React.JSX.Element {
   return (
     <ActiveTabProvider>
@@ -98,20 +97,23 @@ function AppShell(): React.JSX.Element {
   const inNhanVisible = !hiddenTabs.includes('in-nhan');
   const fileCodeVisible = !hiddenTabs.includes('file-code');
   const tramInVisible = !hiddenTabs.includes('tram-in');
-  // Tắt tab chỉ giấu màn cài đặt: máy đã ghép nối máy in thì vẫn nhận lệnh in, muốn thôi thì bấm Ngắt kết nối
-  const cauNoiInVisible = !hiddenTabs.includes('cau-noi-in');
-  const visible: Record<AppModule, boolean> = { 'tools-print-sticker': stickerVisible, 'tools-kiem-hang': kiemHangVisible, 'tools-nhac-viec': nhacViecVisible, 'tools-tao-ma': taoMaVisible, 'tools-kiem-quy': kiemQuyVisible, 'tools-in-nhan': inNhanVisible, 'tools-tram-in': tramInVisible, 'tools-file-code': fileCodeVisible, 'tools-cau-noi-in': cauNoiInVisible };
+  const visible: Record<AppModule, boolean> = { 'tools-print-sticker': stickerVisible, 'tools-kiem-hang': kiemHangVisible, 'tools-nhac-viec': nhacViecVisible, 'tools-tao-ma': taoMaVisible, 'tools-kiem-quy': kiemQuyVisible, 'tools-in-nhan': inNhanVisible, 'tools-tram-in': tramInVisible, 'tools-file-code': fileCodeVisible };
   const { activeTab, setActiveTab } = useActiveTab();
   const railItems = RAIL_ITEMS.filter(item => visible[item.id]);
   const current: AppModule = visible[activeTab] ? activeTab : railItems[0]?.id ?? 'tools-print-sticker';
   useEffect(() => {
     if (current !== activeTab) setActiveTab(current);
   }, [current, activeTab, setActiveTab]);
-  // Trạm in chạy trong main process kể cả khi chưa mở màn này; tắt chức năng thì ngừng nhận bản in
+  // Trạm in chạy trong main process kể cả khi chưa mở màn này; tắt chức năng thì ngừng nhận cả ảnh lẫn phiếu
   useEffect(() => {
     void window.stickerDesktop.tramIn.setEnabled(tramInVisible);
+    void window.stickerDesktop.cauNoi.setEnabled(tramInVisible);
   }, [tramInVisible]);
-  useEffect(() => window.stickerDesktop.tramIn.onOpen(() => setActiveTab('tools-tram-in')), [setActiveTab]);
+  // Bấm thông báo của phần in ảnh: mở đúng phần đó
+  useEffect(() => window.stickerDesktop.tramIn.onOpen(() => {
+    pickStation('anh');
+    setActiveTab('tools-tram-in');
+  }), [setActiveTab]);
   // Kiểm hàng và Nhắc việc chỉ dựng màn khi mở lần đầu, sau đó giữ nguyên để không mất việc đang dở khi chuyển chức năng
   const [opened, setOpened] = useState<Set<AppModule>>(() => new Set([current]));
   useEffect(() => {
@@ -190,13 +192,6 @@ function AppShell(): React.JSX.Element {
               <ModuleLayer shown={current === 'tools-file-code'}>
                 <ErrorBoundary name="FileCode">
                   <FileCodeView active={current === 'tools-file-code'} />
-                </ErrorBoundary>
-              </ModuleLayer>
-            )}
-            {cauNoiInVisible && opened.has('tools-cau-noi-in') && (
-              <ModuleLayer shown={current === 'tools-cau-noi-in'}>
-                <ErrorBoundary name="CauNoiIn">
-                  <CauNoiInView active={current === 'tools-cau-noi-in'} />
                 </ErrorBoundary>
               </ModuleLayer>
             )}
